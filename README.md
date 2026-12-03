@@ -27,6 +27,8 @@ Agents Home: Python 3.10+ и Git для выбора и подготовки к�
 [Общие правила](common/skills/README.md) описывают формат пакета, контракты команд,
 реестр, артефакты, файловые блокировки и проверки. Они применимы и к новым скиллам.
 [Материалы разработки](common/skills/development/README.md) хранятся вне пакетов.
+Проработка общего контракта выбора каталогов — в
+[roadmap Agents Home](common/skills/development/agents-home/roadmap.md).
 
 Из корня репозитория:
 
