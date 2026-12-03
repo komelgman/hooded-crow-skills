@@ -44,6 +44,25 @@
       "commands": [],
       "internal_entrypoints": [],
       "optional_skips": []
+    },
+    "agents-home": {
+      "tests": "tests",
+      "platforms": [
+        "linux",
+        "darwin",
+        "win32"
+      ],
+      "commands": [
+        {
+          "path": "scripts/select_output_dir.py",
+          "describe": "none",
+          "error_guard": null
+        }
+      ],
+      "internal_entrypoints": [
+        "scripts/artifact_paths.py"
+      ],
+      "optional_skips": []
     }
   }
 }
