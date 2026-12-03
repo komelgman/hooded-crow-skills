@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "skills": {
+    "information-context": {
+      "tests": "tests",
+      "platforms": [
+        "linux",
+        "darwin",
+        "win32"
+      ],
+      "commands": [
+        {
+          "path": "scripts/clean_context.py",
+          "describe": "shared",
+          "error_guard": null
+        },
+        {
+          "path": "scripts/export_clean.py",
+          "describe": "shared",
+          "error_guard": null
+        },
+        {
+          "path": "scripts/find_context.py",
+          "describe": "shared",
+          "error_guard": null
+        },
+        {
+          "path": "scripts/prepare_document.py",
+          "describe": "shared",
+          "error_guard": null
+        }
+      ],
+      "internal_entrypoints": [],
+      "optional_skips": []
+    },
+    "information-design": {
+      "kind": "instruction-only",
+      "tests": "tests",
+      "platforms": [
+        "linux",
+        "darwin",
+        "win32"
+      ],
+      "commands": [],
+      "internal_entrypoints": [],
+      "optional_skips": []
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Skill execution result",
+  "description": "Version 1.0 envelope emitted by a skill entrypoint in JSON mode.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "status",
+    "complete",
+    "requested_options",
+    "effective_options",
+    "artifact_dir",
+    "manifest_path",
+    "artifact_summary",
+    "result",
+    "warnings",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "operation": {"type": "string", "minLength": 1},
+    "status": {"enum": ["success", "partial", "error"]},
+    "complete": {"type": "boolean"},
+    "failure_kind": {"type": ["string", "null"]},
+    "job_id": {"type": ["string", "null"]},
+    "state": {"type": ["string", "null"]},
+    "phase": {"type": ["string", "null"]},
+    "next_action": {
+      "type": "object",
+      "required": ["type", "allowed", "reason"],
+      "properties": {
+        "type": {"enum": ["retry_command", "resume_job", "stop", "none"]},
+        "allowed": {"type": "boolean"},
+        "reason": {"type": "string"}
+      }
+    },
+    "requested_options": {"type": "object"},
+    "effective_options": {"type": "object"},
+    "artifact_dir": {"$ref": "#/$defs/absolutePathOrNull"},
+    "manifest_path": {"$ref": "#/$defs/absolutePathOrNull"},
+    "artifact_summary": {
+      "type": "object",
+      "required": ["count", "bytes", "index_path"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 0},
+        "bytes": {"type": "integer", "minimum": 0},
+        "index_path": {"$ref": "#/$defs/absolutePathOrNull"}
+      }
+    },
+    "result": {"type": "object"},
+    "warnings": {"type": "array"},
+    "errors": {"type": "array"}
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["status"],
+        "properties": {"status": {"const": "partial"}}
+      },
+      "then": {"properties": {"complete": {"const": false}}}
+    }
+  ],
+  "$defs": {
+    "absolutePathOrNull": {
+      "anyOf": [
+        {"type": "null"},
+        {"type": "string", "pattern": "^/"}
+      ]
+    }
+  }
+}

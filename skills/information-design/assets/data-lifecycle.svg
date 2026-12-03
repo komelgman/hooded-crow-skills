@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="968" viewBox="0 0 1280 968" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+<title id="title">Подготовка → обучение → применение</title>
+<desc id="desc">В подготовке исходные события проходят проверку и попадают в хранилище признаков. Исторические признаки используются для обучения, актуальные — для онлайн-прогноза. Обучение публикует модель с версией. Прогноз использует совместимые версии модели и признаков.</desc>
+<rect width="1280" height="100%" fill="white"/>
+<defs>
+<marker id="arrow-control" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#286da3"/></marker>
+<marker id="arrow-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#087b6c"/></marker>
+<marker id="arrow-model" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#9b6b22"/></marker>
+<marker id="arrow-monitor" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7356aa"/></marker>
+<marker id="arrow-neutral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#4c7184"/></marker>
+<marker id="open-monitor" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#7356aa" stroke-width="1.5"/></marker></defs>
+<text x="40" y="38" font-size="14" fill="#087b6c" font-weight="700" text-anchor="start">ЖИЗНЕННЫЙ ЦИКЛ ДАННЫХ · СИНТЕТИЧЕСКИЙ ПРИМЕР</text>
+<text x="40" y="82" font-size="32" fill="#19384b" font-weight="700" text-anchor="start">Подготовка → обучение → применение</text>
+<text x="40" y="112" font-size="16" fill="#486374" font-weight="400" text-anchor="start">Разные режимы работы соединяются именованными артефактами: историей признаков, моделью и онлайн-признаками.</text>
+<rect x="32" y="146" width="1216" height="254" rx="14" fill="#f2f6f7" stroke="#d7e3e7" stroke-width="1.3"/>
+<text x="52" y="174" font-size="16" fill="#4c7184" font-weight="700" text-anchor="start">01 · ПОДГОТОВКА ДАННЫХ</text>
+<rect x="32" y="461" width="1216" height="164" rx="14" fill="#fcf7ee" stroke="#d7e3e7" stroke-width="1.3"/>
+<text x="52" y="489" font-size="16" fill="#9b6b22" font-weight="700" text-anchor="start">02 · ОБУЧЕНИЕ</text>
+<rect x="32" y="723" width="1216" height="160" rx="14" fill="#f1f6fc" stroke="#d7e3e7" stroke-width="1.3"/>
+<text x="52" y="751" font-size="16" fill="#286da3" font-weight="700" text-anchor="start">03 · ОНЛАЙН-ПРИМЕНЕНИЕ</text>
+<rect x="56" y="210" width="220" height="90" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="71" y="237" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">События</text>
+<text x="71" y="260" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Синтетические наблюдения</text>
+<text x="71" y="281" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Время · объект · значение</text>
+<rect x="350" y="210" width="260" height="90" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="365" y="237" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">Проверка и расчёт</text>
+<text x="365" y="260" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Полнота · дубли · схема</text>
+<text x="365" y="281" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Единое определение признаков</text>
+<rect x="738" y="202" width="440" height="144" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="753" y="229" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">Хранилище признаков</text>
+<line x1="958" y1="249" x2="958" y2="328" stroke="#d5e4df"/>
+<text x="758" y="271" font-size="16" fill="#087b6c" font-weight="700" text-anchor="start">История · offline</text>
+<text x="758" y="298" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Состояние на момент t</text>
+<text x="980" y="271" font-size="16" fill="#087b6c" font-weight="700" text-anchor="start">Текущие · online</text>
+<text x="980" y="298" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Версия признаков vN</text>
+<polyline points="276,255 350,255" fill="none" stroke="#4c7184" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-neutral)"/>
+<text x="313" y="242" font-size="14" fill="#4c7184" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">данные</text>
+<polyline points="610,255 738,255" fill="none" stroke="#087b6c" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-data)"/>
+<text x="674" y="242" font-size="14" fill="#087b6c" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">признаки</text>
+<text x="56" y="342" font-size="15" fill="#087b6c" font-weight="700" text-anchor="start">Правило согласованности</text>
+<text x="56" y="368" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Модель публикуется вместе с совместимой версией признаков.</text>
+<polyline points="846,346 846,430 235,430 235,521" fill="none" stroke="#087b6c" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-data)"/>
+<text x="502" y="418" font-size="14" fill="#087b6c" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">история признаков</text>
+<rect x="56" y="521" width="250" height="90" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="71" y="548" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">Выборка на момент t</text>
+<text x="71" y="571" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Исторические значения</text>
+<text x="71" y="592" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Без сведений из будущего</text>
+<rect x="414" y="521" width="260" height="90" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="429" y="548" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">Обучение</text>
+<text x="429" y="571" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Выборка → параметры модели</text>
+<text x="429" y="592" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Проверка на отложенных данных</text>
+<rect x="878" y="521" width="300" height="90" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="893" y="548" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">Модель vN</text>
+<text x="893" y="571" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Параметры + версия признаков</text>
+<text x="893" y="592" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Публикация после проверки</text>
+<polyline points="306,566 414,566" fill="none" stroke="#9b6b22" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-model)"/>
+<text x="360" y="554" font-size="14" fill="#9b6b22" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">выборка</text>
+<polyline points="674,566 878,566" fill="none" stroke="#9b6b22" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-model)"/>
+<text x="776" y="554" font-size="14" fill="#9b6b22" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">модель + версия</text>
+<polyline points="1028,611 1028,660 505,660 505,781" fill="none" stroke="#9b6b22" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-model)"/>
+<text x="813" y="648" font-size="14" fill="#9b6b22" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">модель vN</text>
+<polyline points="1178,305 1220,305 1220,693 695,693 695,781" fill="none" stroke="#087b6c" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-data)"/>
+<text x="1000" y="681" font-size="14" fill="#087b6c" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">текущие признаки vN</text>
+<rect x="56" y="781" width="240" height="82" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="71" y="808" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">Онлайн-запрос</text>
+<text x="71" y="831" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Объект и текущий контекст</text>
+<rect x="423" y="781" width="350" height="82" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="438" y="808" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">Сервис прогноза</text>
+<text x="438" y="831" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Модель + совместимые признаки</text>
+<rect x="940" y="781" width="238" height="82" rx="8" fill="white" stroke="#a3bac4" stroke-width="1.3"/>
+<text x="955" y="808" font-size="18" fill="#19384b" font-weight="700" text-anchor="start">Прогноз</text>
+<text x="955" y="831" font-size="15" fill="#486374" font-weight="400" text-anchor="start">Результат и версия модели</text>
+<polyline points="296,822 423,822" fill="none" stroke="#286da3" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-control)"/>
+<text x="359" y="810" font-size="14" fill="#286da3" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">запрос</text>
+<polyline points="773,822 940,822" fill="none" stroke="#286da3" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-control)"/>
+<text x="857" y="810" font-size="14" fill="#286da3" font-weight="400" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="6" stroke-linejoin="round">результат</text>
+<polyline points="56,922 87,922" fill="none" stroke="#4c7184" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-neutral)"/>
+<text x="98" y="927" font-size="14" fill="#4c7184" font-weight="400" text-anchor="start">Исходные данные</text>
+<polyline points="350,922 381,922" fill="none" stroke="#087b6c" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-data)"/>
+<text x="392" y="927" font-size="14" fill="#087b6c" font-weight="400" text-anchor="start">Признаки</text>
+<polyline points="620,922 651,922" fill="none" stroke="#9b6b22" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-model)"/>
+<text x="662" y="927" font-size="14" fill="#9b6b22" font-weight="400" text-anchor="start">Модель</text>
+<polyline points="880,922 911,922" fill="none" stroke="#286da3" stroke-width="1.9" stroke-linejoin="round" marker-end="url(#arrow-control)"/>
+<text x="922" y="927" font-size="14" fill="#286da3" font-weight="400" text-anchor="start">Онлайн-запрос / ответ</text>
+</svg>

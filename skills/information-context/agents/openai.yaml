@@ -1,0 +1,4 @@
+interface:
+  display_name: "Information Context"
+  short_description: "Хранение и ведение контекста"
+  default_prompt: "Используй $information-context, чтобы организовать и восстановить контекст, сохранив связи с источниками."

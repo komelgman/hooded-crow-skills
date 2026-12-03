@@ -1,0 +1,44 @@
+/* Task Context callouts. Obsidian 1.13+; never restyles reader callouts. */
+.callout[data-callout^="agent-"] {
+  border-inline-start: 3px solid var(--callout-color);
+  background-color: color-mix(in srgb, var(--callout-color) 10%, transparent);
+}
+.callout[data-callout^="agent-"] .callout-title {
+  color: var(--callout-color);
+}
+
+.theme-light .callout[data-callout="agent-question"] { --callout-color: #8C5D00; }
+.theme-dark .callout[data-callout="agent-question"] { --callout-color: #E3B341; }
+.callout[data-callout="agent-question"] { --callout-icon: lucide-circle-help; }
+
+.theme-light .callout[data-callout="agent-fact"] { --callout-color: #0969DA; }
+.theme-dark .callout[data-callout="agent-fact"] { --callout-color: #79C0FF; }
+.callout[data-callout="agent-fact"] { --callout-icon: lucide-info; }
+
+.theme-light .callout[data-callout="agent-decision"] { --callout-color: #166D2F; }
+.theme-dark .callout[data-callout="agent-decision"] { --callout-color: #7EE787; }
+.callout[data-callout="agent-decision"] { --callout-icon: lucide-circle-check; }
+
+.theme-light .callout[data-callout="agent-proposal"] { --callout-color: #7040C2; }
+.theme-dark .callout[data-callout="agent-proposal"] { --callout-color: #D2A8FF; }
+.callout[data-callout="agent-proposal"] { --callout-icon: lucide-lightbulb; }
+
+.theme-light .callout[data-callout="agent-risk"] { --callout-color: #CF222E; }
+.theme-dark .callout[data-callout="agent-risk"] { --callout-color: #FF7B72; }
+.callout[data-callout="agent-risk"] { --callout-icon: lucide-triangle-alert; }
+
+.theme-light .callout[data-callout="agent-history"] { --callout-color: #57606A; }
+.theme-dark .callout[data-callout="agent-history"] { --callout-color: #8B949E; }
+.callout[data-callout="agent-history"] { --callout-icon: lucide-history; }
+
+.theme-light .callout[data-callout="agent-context"] { --callout-color: #0E7490; }
+.theme-dark .callout[data-callout="agent-context"] { --callout-color: #56D4DD; }
+.callout[data-callout="agent-context"] { --callout-icon: lucide-link; }
+
+.theme-light .callout[data-callout="agent-navigation"] { --callout-color: #4F46E5; }
+.theme-dark .callout[data-callout="agent-navigation"] { --callout-color: #A5B4FC; }
+.callout[data-callout="agent-navigation"] { --callout-icon: lucide-list-tree; }
+
+.theme-light .callout[data-callout="agent-action"] { --callout-color: #A74300; }
+.theme-dark .callout[data-callout="agent-action"] { --callout-color: #FFA657; }
+.callout[data-callout="agent-action"] { --callout-icon: lucide-list-todo; }

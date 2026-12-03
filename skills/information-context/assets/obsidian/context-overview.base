@@ -1,0 +1,47 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - 'this.file.folder == "" || file.inFolder(this.file.folder)'
+    - 'file.path != this.file.path'
+properties:
+  note.context-layer:
+    displayName: Слой
+  note.domains:
+    displayName: Домены
+views:
+  - type: table
+    name: Общий слой
+    filters:
+      and:
+        - 'note["context-layer"] == "common"'
+    order:
+      - file.name
+      - note.domains
+  - type: table
+    name: Предметные материалы
+    filters:
+      and:
+        - 'note["context-layer"] == "domain"'
+    order:
+      - file.name
+      - note.domains
+  - type: table
+    name: Межпредметные материалы
+    filters:
+      and:
+        - 'note["context-layer"] == "integration"'
+    order:
+      - file.name
+      - note.domains
+  - type: table
+    name: Без классификации
+    filters:
+      or:
+        - '!file.hasProperty("context-layer")'
+        - '!file.hasProperty("domains")'
+        - '!["common", "domain", "integration"].contains(note["context-layer"])'
+        - 'note["context-layer"] == "domain" && list(note.domains).isEmpty()'
+    order:
+      - file.name
+      - note.context-layer
+      - note.domains

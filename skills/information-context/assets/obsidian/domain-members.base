@@ -1,0 +1,21 @@
+filters:
+  and:
+    - 'this["domain-id"] != null'
+    - 'file.ext == "md"'
+    - 'file.path != this.file.path'
+    - 'list(note.domains).contains(this["domain-id"])'
+properties:
+  note.context-layer:
+    displayName: Слой
+  note.domains:
+    displayName: Домены
+  note.document-role:
+    displayName: Аудитория
+views:
+  - type: table
+    name: Материалы домена
+    order:
+      - file.name
+      - note.context-layer
+      - note.domains
+      - note.document-role
