@@ -1,3 +1,12 @@
+---
+document-role: result
+context-layer: domain
+domains: ["artifact-storage"]
+---
+> [!agent-navigation]- О документе
+> Выбор назначения, постоянные данные, Git-исключения и условия завершения управляемой операции.
+> [Записи и источники](<development/agents-home/analysis-baseline.md>)
+
 # Рабочий каталог скиллов
 
 ## Оглавление

@@ -24,6 +24,7 @@ Agents Home: Python 3.10+ и Git для выбора и подготовки к�
 
 ## Разработка
 
+[Карта рабочего контекста](common/README.md) даёт входы по областям и текущим вопросам.
 [Общие правила](common/skills/README.md) описывают формат пакета, контракты команд,
 реестр, артефакты, файловые блокировки и проверки. Они применимы и к новым скиллам.
 [Материалы разработки](common/skills/development/README.md) хранятся вне пакетов.
@@ -37,11 +38,12 @@ python3 common/skills/check_skills.py --prepare --all
 python3 common/skills/check_skills.py --all
 ```
 
-Синтетические примеры контекста: `common/skills/development/information-context/examples/`.
+[Примеры и варианты решений](common/skills/examples/README.md) отделены от рабочего контекста.
+Синтетические примеры заметок: `common/skills/examples/information-context/`.
 Генератор редактируемых SVG-примеров:
 
 ```bash
-python3 common/skills/development/information-design/build_visual_examples.py
+python3 common/skills/examples/information-design/build_visual_examples.py
 ```
 
 Генератор обновляет SVG. Соответствующие PNG нужно отдельно отрендерить и проверить.

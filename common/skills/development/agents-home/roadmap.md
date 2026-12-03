@@ -1,4 +1,37 @@
+---
+document-role: context
+context-layer: domain
+domains: ["artifact-storage"]
+---
+> [!agent-navigation]- О документе
+> Открытая проработка нейтрального интерфейса назначения с сохранением данных и ответственности за очистку.
+> [Записи и источники](<roadmap.md>)
+
 # Общий контракт выбора каталогов
+
+```task-context
+{
+  "schema_version": 1,
+  "id": "question-output-directory-provider-contract",
+  "type": "question",
+  "status": "open",
+  "summary": "Как отделить общий контракт выбора каталога от провайдера Agents Home, сохранив совместимость данных и жизненного цикла?",
+  "applies_to": [
+    "../../artifact-storage.md",
+    "../../../../skills/agents-home/SKILL.md",
+    "../../artifact_paths.py"
+  ],
+  "provenance": [
+    {
+      "kind": "dialogue",
+      "ref": "Codex: организация common в hooded-crow-skills, 2026-12-04",
+      "locator": "кстати плохо что они используют семантику агентс хоме а не общий формат выбора",
+      "role": "user",
+      "revision": null
+    }
+  ]
+}
+```
 
 Дата постановки: 2026-12-04. Статус: требуется проработка; решение и новый формат
 не выбраны. Основание — запрос пользователя отделить общую семантику выбора

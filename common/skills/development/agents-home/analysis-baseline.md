@@ -1,3 +1,12 @@
+---
+document-role: context
+context-layer: domain
+domains: ["artifact-storage"]
+---
+> [!agent-navigation]- О документе
+> Проверенное поведение селектора, управляемого хранилища и границы известной совместимости.
+> [Записи и источники](<analysis-baseline.md>)
+
 # Agents Home: исходное состояние
 
 Дата фиксации: 2026-12-04. Основание — запрос пользователя опубликовать
@@ -18,6 +27,34 @@
 
 ## Подтверждённое поведение
 
+```task-context
+{
+  "schema_version": 1,
+  "id": "fact-agents-home-directory-selection",
+  "type": "fact",
+  "status": "recorded",
+  "summary": "Селектор отдаёт явный или проектный путь; для назначения по умолчанию использует собственное управляемое хранилище.",
+  "applies_to": [
+    "../../../../skills/agents-home/SKILL.md",
+    "../../artifact-storage.md"
+  ],
+  "provenance": [
+    {
+      "kind": "code",
+      "ref": "https://github.com/komelgman/hooded-crow-skills/blob/b82eed616e55c279c1236a092f6ec22d3c097b45/skills/agents-home/scripts/select_output_dir.py",
+      "locator": "main",
+      "revision": "b82eed616e55c279c1236a092f6ec22d3c097b45"
+    },
+    {
+      "kind": "code",
+      "ref": "https://github.com/komelgman/hooded-crow-skills/blob/b82eed616e55c279c1236a092f6ec22d3c097b45/skills/agents-home/scripts/artifact_paths.py",
+      "locator": "resolve_artifact_dir, resolve_persistent_dir",
+      "revision": "b82eed616e55c279c1236a092f6ec22d3c097b45"
+    }
+  ]
+}
+```
+
 - Селектор сначала возвращает явный абсолютный `--output-dir`, затем
   `--project-output-dir`; наличие и подготовка этих путей самим селектором
   не подтверждаются. Возвращаются `output_dir` и `source`.
@@ -32,6 +69,28 @@
   и полный состав потребителей пока не исследованы.
 
 ## Открытая тема
+
+```task-context
+{
+  "schema_version": 1,
+  "id": "fact-current-artifact-storage-provider",
+  "type": "fact",
+  "status": "recorded",
+  "summary": "Текущая реализация использует AGENTS_HOME, .agents-home и маркер agents-home/1 для управляемого хранения.",
+  "applies_to": [
+    "../../artifact-storage.md",
+    "roadmap.md"
+  ],
+  "provenance": [
+    {
+      "kind": "code",
+      "ref": "https://github.com/komelgman/hooded-crow-skills/blob/b82eed616e55c279c1236a092f6ec22d3c097b45/common/skills/artifact_paths.py",
+      "locator": "resolve_work_base, _write_marker, cleanup_runs, finish_artifact_dir",
+      "revision": "b82eed616e55c279c1236a092f6ec22d3c097b45"
+    }
+  ]
+}
+```
 
 [Roadmap общего контракта](roadmap.md) фиксирует вопросы и сценарии будущей
 проработки. Это не принятое архитектурное решение и не изменение поведения.
