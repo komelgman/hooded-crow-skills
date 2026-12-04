@@ -56,8 +56,7 @@ ID уникален в области поиска и сохраняется п�
 Несколько записей в одном файле допустимы, но не дублируй одну запись в сводках.
 Перемещая заметку, обновляй относительные ссылки.
 Примеры fenced-записей внутри YAML-свойств не регистрируются как записи.
-Общие условия держи рядом с относящимися к ним записями или дай прямую ссылку
-на их основной раздел. Отдельный JSON-блок не означает отдельный файл.
+Общие условия держи рядом с записями или дай прямую ссылку на основной раздел.
 
 ## Типы и статусы
 
@@ -147,7 +146,6 @@ API требует перепроверки при переходе с синх�
 Для `dialogue` обязателен `role`: `user` или `assistant`.
 Если у сообщения нет доступного ID или ссылки, обозначь диалог в `ref`,
 а в `locator` дай короткую цитату или другой проверяемый ориентир.
-Неизвестную редакцию оставь `null`.
 
 | `kind` | `ref` и `locator` | Версия/ограничение |
 |---|---|---|
@@ -165,19 +163,11 @@ API требует перепроверки при переходе с синх�
 
 ## Поиск
 
-Из каталога скилла:
+Базовые вызовы — в [таблице команд](../SKILL.md#команды); `--format json`
+выбирает машинный вывод.
 
-```bash
-python3 scripts/find_context.py --input /absolute/example/context --open-questions
-python3 scripts/find_context.py --input /absolute/example/context --type fact --format json
-python3 scripts/find_context.py --input /absolute/example/context --type fact --status recorded
-python3 scripts/find_context.py --input /absolute/example/context --type decision --format json
-python3 scripts/find_context.py --input /absolute/example/context --type decision --status accepted
-```
-
-`--open-questions` выбирает `open` и `deferred`. Фильтр только по типу включает
-также спорные и исторические записи этого типа. Для зафиксированных фактов укажи
-`--type fact --status recorded`, для действующих решений — `--type decision --status accepted`.
+`--open-questions` выбирает `open` и `deferred`; фильтр без статуса включает
+спорные и исторические записи типа.
 `--type`, `--status`, `--source-kind` повторяются; внутри фильтра действует ИЛИ,
 между разными фильтрами — И. `--document /absolute/example/material.md`
 выбирает локальную привязку, `--text` ищет подстроку в ID/summary без учёта регистра.
