@@ -156,6 +156,8 @@ def describe() -> dict:
 
 
 def main(argv=None) -> int:
+    from context_support import configure_stdio
+    configure_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path)
     parser.add_argument("--summary", help="Brief content annotation adding details beyond the filename and main heading")

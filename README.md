@@ -22,6 +22,12 @@ Obsidian необязателен. Information Design не содержит со
 
 Agents Home: Python 3.10+ и Git для выбора и подготовки каталогов.
 
+## Примеры настройки
+
+[Политика хранения в AGENTS.md](samples/agents/storage-policy.md) показывает,
+как разделить знания проекта, рабочий контекст и временные результаты при
+совместном использовании независимых Information Context и Agents Home.
+
 ## Разработка
 
 [Карта рабочего контекста](common/README.md) даёт входы по областям и текущим вопросам.
@@ -37,6 +43,13 @@ Agents Home: Python 3.10+ и Git для выбора и подготовки к�
 python3 common/skills/check_skills.py --prepare --all
 python3 common/skills/check_skills.py --all
 ```
+
+GitHub Actions запускает тот же полный набор на Linux / Python 3.14 при push
+в main, pull request и ручном запуске; отчёты сохраняются на 14 дней.
+Локально поддерживаются нативные Windows, Linux и macOS:
+используйте `python` или `python3` своего Python 3.10+ с этими же командами.
+Настраивать PYTHONUTF8 для команд навыков не требуется: их вывод — UTF-8.
+CI на одной ОС не подтверждает успешный прогон на остальных.
 
 [Примеры и варианты решений](common/skills/examples/README.md) отделены от рабочего контекста.
 Синтетические примеры заметок: `common/skills/examples/information-context/`.

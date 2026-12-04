@@ -3,10 +3,11 @@ import argparse
 import json
 from pathlib import Path
 
-from artifact_paths import resolve_artifact_dir, resolve_persistent_dir
+from artifact_paths import configure_stdio, resolve_artifact_dir, resolve_persistent_dir
 
 
 def main():
+    configure_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', help='Absolute destination specified by the user')
     parser.add_argument('--project-output-dir', help='Absolute destination from the project and task rules')

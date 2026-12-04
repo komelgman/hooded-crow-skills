@@ -80,6 +80,8 @@ def run(inputs: list[Path], root: Path | None, check: bool) -> dict:
 
 
 def main(argv=None) -> int:
+    from context_support import configure_stdio
+    configure_stdio()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
                                      epilog="Use export_clean.py --output or --output-root to create a separate copy.")
     parser.add_argument("--input", type=Path, nargs="+", action="extend", help="Markdown files or directories; repeatable")

@@ -102,7 +102,8 @@ class RunnerTests(unittest.TestCase):
 
     def test_failed_process_list_refuses_before_starting_fixture(self):
         for code in (0,1):
-            with self.subTest(code=code), patch.object(processes.Path,'is_dir',return_value=False), \
+            with self.subTest(code=code), patch.object(processes.os,'name','posix'), \
+                    patch.object(processes.Path,'is_dir',return_value=False), \
                     patch.object(processes.subprocess,'run',return_value=subprocess.CompletedProcess([],code,'','denied')), \
                     patch.object(processes.subprocess,'Popen',side_effect=AssertionError('fixture must not start')):
                 with self.assertRaises(PermissionError):
@@ -138,6 +139,13 @@ class RunnerTests(unittest.TestCase):
             env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), 'available')
+
+    def test_clean_environment_uses_utf8_in_child_processes(self):
+        env = validation.clean_environment(self.root/'home', inherited=dict(os.environ, PYTHONUTF8='0'))
+        result = subprocess.run([sys.executable, '-c',
+            'import sys,locale; print(sys.flags.utf8_mode); print(locale.getpreferredencoding(False))'],
+            env=env, capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.splitlines(), ['1', 'utf-8'])
 
     def test_outbound_python_connection_is_blocked(self):
         result = self.worker('import socket\nclass Example(unittest.TestCase):\n def test_external(self): socket.create_connection(("example.invalid", 443), timeout=1)\n')
