@@ -141,6 +141,8 @@ def describe() -> dict:
 
 
 def main(argv=None) -> int:
+    from context_support import configure_stdio
+    configure_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, nargs="+", action="extend", help="Markdown files/directories; repeatable")
     parser.add_argument("--type", action="append", dest="types", help="Record type; repeatable")

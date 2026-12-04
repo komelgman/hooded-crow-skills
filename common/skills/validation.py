@@ -60,7 +60,8 @@ def clean_environment(home: Path, inherited=None, *, isolated=False):
     env.update(HOME=str(home), USERPROFILE=str(home), XDG_CONFIG_HOME=str(home/'config'),
                XDG_STATE_HOME=str(home/'state'), XDG_CACHE_HOME=str(home/'cache'),
                AGENTS_HOME=str(home/'agents'), TMPDIR=str(temporary), TEMP=str(temporary), TMP=str(temporary),
-               PYTHONPATH=os.pathsep.join([str(guard), *dependencies]), PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1')
+               PYTHONPATH=os.pathsep.join([str(guard), *dependencies]), PYTHONNOUSERSITE='1', PYTHONDONTWRITEBYTECODE='1',
+               PYTHONUTF8='1')
     return env
 
 

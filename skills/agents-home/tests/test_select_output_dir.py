@@ -70,3 +70,36 @@ class ChooseOutputDirectoryTests(unittest.TestCase):
                              '--scope', 'results/test-run', '--persistent', agents_home='')
         self.assertEqual(output, self.project / '.agents-home/example-skill/persistent/results/test-run')
         self.assertTrue(output.is_dir())
+
+    def test_installed_selector_obeys_run_budget_from_environment(self):
+        output = self.select('--project-root', str(self.project), '--skill', 'example-skill', '--scope', 'large')
+        (output / 'image.tar').write_bytes(b'x' * 2048)
+        args = [sys.executable, str(self.scripts / 'select_output_dir.py'),
+                '--project-root', str(self.project), '--skill', 'example-skill', '--scope', 'next']
+        env = dict(os.environ, AGENTS_HOME=str(self.home), AGENTS_HOME_RUNS_MAX_BYTES='100')
+        failed = subprocess.run(args, env=env, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn('run budget', failed.stderr)
+        env['AGENTS_HOME_RUNS_MAX_BYTES'] = '10000'
+        passed = subprocess.run(args, env=env, capture_output=True, text=True, timeout=10)
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertTrue(Path(json.loads(passed.stdout)['output_dir']).is_dir())
+        self.assertEqual((output / 'image.tar').stat().st_size, 2048)
+
+    def test_unicode_git_root_without_utf8_environment(self):
+        project = self.root / 'Проект-資料'
+        project.mkdir()
+        subprocess.run(['git', '-C', str(project), 'init', '-q'], check=True, capture_output=True)
+        nested = project / 'nested'
+        nested.mkdir()
+        env = dict(os.environ, AGENTS_HOME='', PYTHONUTF8='0', PYTHONIOENCODING='ascii')
+        command = [sys.executable, str(self.scripts/'select_output_dir.py'), '--project-root', str(nested),
+                   '--skill', 'example-skill', '--scope', 'encoding']
+        result = subprocess.run(command, env=env, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8'))
+        output = Path(json.loads(result.stdout.decode('utf-8'))['output_dir'])
+        self.assertEqual(output, project/'.agents-home/example-skill/runs/encoding/result')
+        command[command.index(str(nested))] = str(project/'Нет-資料')
+        failure = subprocess.run(command, env=env, capture_output=True, timeout=10)
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertIn('Нет-資料', failure.stderr.decode('utf-8'))

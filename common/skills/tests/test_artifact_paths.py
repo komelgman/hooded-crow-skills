@@ -20,6 +20,9 @@ class ArtifactPathsTests(unittest.TestCase):
         self.root = Path(self.temp.name).resolve()
         self.env = patch.dict(os.environ, {'AGENTS_HOME': '', 'AGENTS_WORK_DIR': '', 'AGENTS_ARTIFACTS_DIR': ''})
         self.env.start()
+        self.env_budget = patch.dict(os.environ, {'AGENTS_HOME_RUNS_MAX_BYTES': str(paths.MAX_RUN_BYTES)})
+        self.env_budget.start()
+        self.addCleanup(self.env_budget.stop)
         self.addCleanup(self.env.stop)
 
     def resolve(self, **kwargs):
@@ -27,6 +30,13 @@ class ArtifactPathsTests(unittest.TestCase):
 
     def git(self, *args):
         return subprocess.run(['git', '-C', str(self.root), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def directory_link(self, link, target):
+        if os.name == 'nt':
+            subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J', str(link), str(target)],
+                           check=True, capture_output=True)
+        else:
+            link.symlink_to(target, target_is_directory=True)
 
     def test_workspace_default_is_predictable_and_no_temp_fallback(self):
         result = self.resolve()
@@ -114,9 +124,12 @@ class ArtifactPathsTests(unittest.TestCase):
 
     def test_symlink_and_traversal_rejected(self):
         elsewhere = self.root/'elsewhere'; elsewhere.mkdir()
-        (self.root/'.agents-home').symlink_to(elsewhere, target_is_directory=True)
+        self.directory_link(self.root/'.agents-home', elsewhere)
         with self.assertRaises(ValueError): self.resolve()
-        (self.root/'.agents-home').unlink()
+        if os.name == 'nt':
+            (self.root/'.agents-home').rmdir()
+        else:
+            (self.root/'.agents-home').unlink()
         with self.assertRaises(ValueError): paths.resolve_artifact_dir('example-skill', '../escape', self.root)
         self.assertEqual(list(elsewhere.iterdir()), [])
 
@@ -141,6 +154,46 @@ class ArtifactPathsTests(unittest.TestCase):
         paths.cleanup_runs(output.parent.parent, now=2, max_bytes=100)
         self.assertFalse(output.exists())
         self.assertTrue(Path(pending['output_dir']).exists())
+
+    def test_larger_budget_allows_new_run_without_deleting_active_data(self):
+        output = Path(self.resolve()['output_dir'])
+        (output/'image.tar').write_bytes(b'x' * 2048)
+        with patch.dict(os.environ, AGENTS_HOME_RUNS_MAX_BYTES='100'):
+            with self.assertRaisesRegex(ValueError, 'run budget'):
+                paths.resolve_artifact_dir('example-skill', 'next', self.root)
+        with patch.dict(os.environ, AGENTS_HOME_RUNS_MAX_BYTES='10000'):
+            next_run = paths.resolve_artifact_dir('example-skill', 'next', self.root)
+        self.assertTrue(Path(next_run['output_dir']).is_dir())
+        self.assertEqual((output/'image.tar').stat().st_size, 2048)
+
+    def test_invalid_budget_prevents_cleanup_and_explicit_budget_takes_precedence(self):
+        output = Path(self.resolve()['output_dir'])
+        (output/'data').write_text('keep')
+        paths.finish_artifact_dir(output, now=0)
+        for invalid in ('', '-1', '1.5', '50GB', 'none'):
+            with self.subTest(value=invalid), patch.dict(os.environ, AGENTS_HOME_RUNS_MAX_BYTES=invalid):
+                with self.assertRaisesRegex(ValueError, 'AGENTS_HOME_RUNS_MAX_BYTES'):
+                    paths.cleanup_runs(output.parent.parent, now=8*86400)
+                self.assertTrue(output.exists())
+                paths.cleanup_runs(output.parent.parent, now=1, max_bytes=10000)
+                self.assertTrue(output.exists())
+
+    def test_unlimited_size_still_expires_completed_runs_only(self):
+        output = Path(self.resolve()['output_dir'])
+        (output/'data').write_bytes(b'x' * 2048)
+        persistent = Path(paths.resolve_persistent_dir('example-skill', 'research', self.root)['persistent_dir'])
+        (persistent/'notes.md').write_text('keep context')
+        worktree = self.root/'worktrees/project/task'
+        worktree.mkdir(parents=True)
+        (worktree/'source.py').write_text('keep source')
+        paths.finish_artifact_dir(output, now=1)
+        with patch.dict(os.environ, AGENTS_HOME_RUNS_MAX_BYTES='0'):
+            paths.cleanup_runs(output.parent.parent, now=2)
+            self.assertTrue(output.exists())
+            paths.cleanup_runs(output.parent.parent, now=8*86400)
+        self.assertFalse(output.exists())
+        self.assertEqual((persistent/'notes.md').read_text(), 'keep context')
+        self.assertEqual((worktree/'source.py').read_text(), 'keep source')
 
     def test_temporary_download_is_local_and_removed_on_exception(self):
         output = Path(self.resolve()['output_dir'])
@@ -184,7 +237,7 @@ class ArtifactPathsTests(unittest.TestCase):
         output = Path(self.resolve()['output_dir'])
         paths.finish_artifact_dir(output, now=0)
         outside = self.root/'outside'; outside.mkdir(); (outside/'keep').write_text('keep')
-        output.rmdir(); output.symlink_to(outside, target_is_directory=True)
+        output.rmdir(); self.directory_link(output, outside)
         with self.assertRaises(ValueError): paths.cleanup_runs(output.parent.parent, now=8*86400)
         self.assertTrue((outside/'keep').exists())
 
@@ -205,7 +258,7 @@ class ArtifactPathsTests(unittest.TestCase):
         persistent = Path(store['persistent_dir'])
         (persistent/'fixture.bin').write_bytes(b'fixture')
         outside = self.root/'outside'; outside.mkdir(); (outside/'secret').write_bytes(b'x'*100)
-        (persistent/'external-link').symlink_to(outside, target_is_directory=True)
+        self.directory_link(persistent/'external-link', outside)
         report = paths.inspect_persistent('example-skill', self.root)
         entry = report['entries'][0]
         self.assertEqual(entry['name'], 'cache')
@@ -261,7 +314,7 @@ class ArtifactPathsTests(unittest.TestCase):
     def test_persistent_scope_cannot_follow_a_symlink(self):
         store = paths.resolve_persistent_dir('example-skill', 'cache', self.root)
         outside = self.root/'outside'; outside.mkdir()
-        (Path(store['persistent_dir'])/'link').symlink_to(outside, target_is_directory=True)
+        self.directory_link(Path(store['persistent_dir'])/'link', outside)
         with self.assertRaises(ValueError):
             paths.resolve_persistent_dir('example-skill', 'cache/link/item', self.root)
         with self.assertRaises(ValueError):

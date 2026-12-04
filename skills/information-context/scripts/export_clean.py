@@ -31,6 +31,8 @@ def describe() -> dict:
 
 
 def main(argv=None) -> int:
+    from context_support import configure_stdio
+    configure_stdio()
     parser = argparse.ArgumentParser(description=__doc__, epilog=(
         "Removes agent-* callouts and excludes files with document-role: context. "
         "Other notes are retained. Legacy task-context:agent-only:start/end wrappers are accepted for cleanup."))

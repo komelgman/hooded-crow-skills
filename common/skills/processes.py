@@ -61,6 +61,8 @@ def run_process(argv, *, timeout, cwd=None, env=None, capture_output=False, text
         if stdout is not None or stderr is not None:raise ValueError('capture_output conflicts with streams')
         stdout=stderr=subprocess.PIPE
     options={'start_new_session':True} if os.name!='nt' else {'creationflags':subprocess.CREATE_NEW_PROCESS_GROUP}
+    if text:
+        options['encoding'] = 'utf-8'
     with subprocess.Popen(argv,cwd=cwd,env=env,text=text,stdin=subprocess.PIPE if input is not None else None,
                           stdout=stdout,stderr=stderr,**options) as process:
         try:

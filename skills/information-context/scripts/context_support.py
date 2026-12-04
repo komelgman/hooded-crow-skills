@@ -8,6 +8,13 @@ import sys
 import tempfile
 
 
+def configure_stdio() -> None:
+    """CLI output is UTF-8 even when Windows redirects it through a legacy code page."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
 def check_new_file(path: Path) -> None:
     if path.exists() or path.is_symlink():
         raise FileExistsError(f"Output already exists: {path}; choose a new --output file")
