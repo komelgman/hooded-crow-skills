@@ -23,3 +23,7 @@ domains:
 
 > [!note] Для читателя
 > Повторное скачивание не продлевает срок хранения.
+
+> [!agent-question] В какой временной зоне считать начало срока?
+> <!-- task-context {"id":"question-retention-timezone","status":"open","applies_to":["#хранение"],"provenance":[{"kind":"dialogue","ref":"sources/synthetic-dialogue.md#message-3","locator":"message-3","role":"user","revision":"synthetic-v2"}]} -->
+> Локальное уточнение к правилу отсчёта.

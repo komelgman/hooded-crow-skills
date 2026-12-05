@@ -8,6 +8,7 @@
 | Материал | Назначение и текущий статус |
 |---|---|
 | [Information Context](information-context/context-map.md) | Самостоятельная демонстрация заметок, доменов, источников, поиска и очистки; все данные синтетические |
+| [Проекции примера Information Context](information-context-artifacts/agent-callouts-preview.html) | HTML-представление галереи; хранится вне дерева контекста примера |
 | [Information Design](information-design/README.md) | Генератор пяти синтетических SVG-образцов из пакета; инструмент воспроизведения примеров |
 | [Валидатор результата](execution-result/README.md) | Не подключённая к раннеру проверяющая функция как возможный подход к текущему JSON-конверту |
 

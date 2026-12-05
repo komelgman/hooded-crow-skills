@@ -35,6 +35,10 @@
 .theme-dark .callout[data-callout="agent-context"] { --callout-color: #56D4DD; }
 .callout[data-callout="agent-context"] { --callout-icon: lucide-link; }
 
+.theme-light .callout[data-callout="agent-note"] { --callout-color: #0E7490; }
+.theme-dark .callout[data-callout="agent-note"] { --callout-color: #56D4DD; }
+.callout[data-callout="agent-note"] { --callout-icon: lucide-message-square; }
+
 .theme-light .callout[data-callout="agent-navigation"] { --callout-color: #4F46E5; }
 .theme-dark .callout[data-callout="agent-navigation"] { --callout-color: #A5B4FC; }
 .callout[data-callout="agent-navigation"] { --callout-icon: lucide-list-tree; }

@@ -8,14 +8,14 @@ from pathlib import Path
 import re
 import sys
 
-from context_markup import FENCE
+from context_markup import CALLOUT, FENCE, QUOTE, agent_regions
 from context_support import documents, result_envelope
-from document_metadata import document_role, frontmatter_end
+from document_metadata import CONTEXT_FIELDS, document_properties, document_role, frontmatter_end
 
 
 OPERATION = "task-context.find"
 STATUSES = {
-    "question": {"open", "deferred", "closed"},
+    "question": {"open", "deferred", "answered", "closed"},
     "fact": {"recorded", "disputed", "superseded"},
     "decision": {"accepted", "superseded", "revoked"},
     "proposal": {"proposed", "accepted", "rejected"},
@@ -47,6 +47,11 @@ def finite_float(value: str) -> float:
     if not math.isfinite(number):
         raise ValueError(f"JSON number cannot be represented as a finite value: {value}")
     return number
+
+
+def load_record(text: str) -> dict:
+    return json.loads(text, object_pairs_hook=unique_keys,
+                      parse_constant=reject_constant, parse_float=finite_float)
 
 
 def validate_record(record: dict) -> None:
@@ -92,8 +97,22 @@ def read_records(text: str, path: Path) -> tuple[list[dict], list[str]]:
     lines = text.lstrip("\ufeff").splitlines(keepends=True)
     try:
         prefix = frontmatter_end(lines)
+        metadata = document_properties(text)
     except ValueError as error:
         return [], [f"{path}:1: {error}"]
+    if any("context-" + field in metadata for field in CONTEXT_FIELDS):
+        try:
+            if metadata.get("document-role") != "context":
+                raise ValueError("Document context properties require document-role: context")
+            record = {field.replace("-", "_"): metadata["context-" + field]
+                      for field in CONTEXT_FIELDS if "context-" + field in metadata}
+            record["schema_version"] = 1
+            # YAML also accepts dates, aliases and nonfinite numbers; the result is JSON.
+            json.dumps(record, allow_nan=False)
+            validate_record(record)
+            records.append({**record, "document": str(path), "line": 1})
+        except (TypeError, ValueError) as error:
+            errors.append(f"{path}:1: {error}")
     for number, line in enumerate(lines, 1):
         if number <= prefix:
             continue
@@ -102,8 +121,7 @@ def read_records(text: str, path: Path) -> tuple[list[dict], list[str]]:
             if candidate and candidate[1][0] == fence[0] and len(candidate[1]) >= fence[1] and not candidate[2].strip():
                 if info == "task-context":
                     try:
-                        record = json.loads("".join(body), object_pairs_hook=unique_keys,
-                                            parse_constant=reject_constant, parse_float=finite_float)
+                        record = load_record("".join(body))
                         validate_record(record)
                         records.append({**record, "document": str(path), "line": start})
                     except ValueError as error:
@@ -118,6 +136,56 @@ def read_records(text: str, path: Path) -> tuple[list[dict], list[str]]:
     if fence is not None and info == "task-context":
         errors.append(f"{path}:{start}: unclosed task-context record fence")
     return records, errors
+
+
+def read_notices(text: str, path: Path) -> tuple[list[dict], list[str], list[dict]]:
+    """Use the cleanup boundaries; literal examples and link-only notices keep their meaning."""
+    records, errors, unindexed = [], [], []
+    lines = text.lstrip("\ufeff").splitlines()
+    try:
+        regions = agent_regions(text)
+    except ValueError as error:
+        return [], [f"{path}: {error}"], []
+    for region in regions:
+        header = CALLOUT.fullmatch(lines[region.start])
+        if not header or region.is_navigation:
+            continue
+        kind, title = header[1].lower()[6:], (header[2] or "").strip()
+        payloads, fence = [], None
+        for line in lines[region.start + 1:region.end]:
+            quote = QUOTE.fullmatch(line)
+            if not quote:
+                continue
+            if quote[1].startswith(("    ", "\t")):
+                continue
+            content = quote[1].strip()
+            delimiter = FENCE.fullmatch(quote[1])
+            if fence is not None:
+                if delimiter and delimiter[1][0] == fence[0] and len(delimiter[1]) >= fence[1] and not delimiter[2].strip():
+                    fence = None
+                continue
+            if delimiter and (delimiter[1][0] != "`" or "`" not in delimiter[2]):
+                fence = delimiter[1][0], len(delimiter[1])
+            elif content.startswith("<!-- task-context "):
+                payloads.append(content[len("<!-- task-context "):-3].strip() if content.endswith("-->") else "")
+        location = {"document": str(path), "line": region.start + 1}
+        if not payloads:
+            unindexed.append({"type": kind, "summary": title, **location})
+            continue
+        try:
+            if len(payloads) != 1:
+                raise ValueError("Use one task-context metadata comment per notice")
+            record = load_record(payloads[0])
+            if not isinstance(record, dict):
+                raise ValueError("Notice metadata must be a JSON object")
+            if "type" in record or "summary" in record:
+                raise ValueError("Notice type and summary come from the callout header")
+            record = {"schema_version": 1, **record, "type": kind, "summary": title}
+            validate_record(record)
+            records.append({**record, **location})
+        except ValueError as error:
+            errors.append(f"{path}:{region.start + 1}: {error}")
+    return records, errors, unindexed
 
 
 def matches_document(record: dict, document: Path) -> bool:
@@ -147,7 +215,7 @@ def main(argv=None) -> int:
     parser.add_argument("--input", type=Path, nargs="+", action="extend", help="Markdown files/directories; repeatable")
     parser.add_argument("--type", action="append", dest="types", help="Record type; repeatable")
     parser.add_argument("--status", action="append", help="Record status; repeatable")
-    parser.add_argument("--open-questions", action="store_true", help="Questions with status open or deferred")
+    parser.add_argument("--open-questions", action="store_true", help="Unclosed questions: open, deferred or answered")
     parser.add_argument("--source-kind", action="append", help="Provenance kind, e.g. dialogue, code, wiki, tracker")
     parser.add_argument("--document", type=Path, help="Only records applying to this local document")
     parser.add_argument("--text", help="Case-insensitive substring of id or summary")
@@ -162,19 +230,23 @@ def main(argv=None) -> int:
     if args.open_questions and (args.types or args.status):
         parser.error("--open-questions cannot be combined with --type or --status")
     types = ["question"] if args.open_questions else args.types
-    statuses = ["open", "deferred"] if args.open_questions else args.status
+    statuses = ["open", "deferred", "answered"] if args.open_questions else args.status
     options = {"input": [str(p) for p in args.input], "types": types, "statuses": statuses,
                "source_kinds": args.source_kind, "document": str(args.document) if args.document else None,
                "text": args.text}
     try:
         paths, _ = documents(args.input)
-        records, errors, unindexed = [], [], []
+        records, errors, unindexed, unindexed_notices = [], [], [], []
         seen = {}
         for path in paths:
             try:
                 text = path.read_bytes().decode("utf-8")
                 role = document_role(text)
                 items, problems = read_records(text, path)
+                notices, notice_errors, candidates = read_notices(text, path)
+                items.extend(notices)
+                problems.extend(notice_errors)
+                unindexed_notices.extend(candidates)
                 items = [{**item, "document_role": role} for item in items]
             except (OSError, ValueError) as error:
                 items, problems = [], [f"{path}: {error}"]
@@ -205,8 +277,11 @@ def main(argv=None) -> int:
             summaries.append(summary)
         result = {"records": summaries,
                   "files_scanned": len(paths), "records_scanned": len(records),
-                  "coverage": "structured-records-only", "unindexed_files": unindexed}
+                  "coverage": "structured-records-only", "unindexed_files": unindexed,
+                  "unindexed_notices": unindexed_notices}
         warnings = [f"{len(unindexed)} files have no valid structured records; prose is not classified"] if unindexed else []
+        if unindexed_notices:
+            warnings.append(f"{len(unindexed_notices)} notices have no record metadata; inspect their content or linked record before classifying status")
         envelope = result_envelope(options, operation=OPERATION, result=result, errors=errors, warnings=warnings)
     except (OSError, ValueError) as error:
         envelope = result_envelope(options, operation=OPERATION, error=error)
@@ -220,6 +295,8 @@ def main(argv=None) -> int:
                 author = f" ({source['role']})" if source["kind"] == "dialogue" else ""
                 print(f"  Source: {source['kind']}{author} {source['ref']} @ {source['revision'] or 'unknown revision'}; {source['locator']}")
         print(f"Records: {len(envelope['result'].get('records', []))}; coverage: structured records in selected files")
+        for item in envelope["result"].get("unindexed_notices", []):
+            print(f"Unindexed notice [{item['type']}/?] {item['summary']} @ {item['document']}:{item['line']}")
         for message in envelope["warnings"]:
             print(f"WARNING: {message}", file=sys.stderr)
         for message in envelope["errors"]:

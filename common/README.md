@@ -22,6 +22,9 @@ domains: ["skill-authoring", "validation", "artifact-storage"]
 | `validation` | Реестр, изолированные тесты, CLI-контракты, автономные копии и границы проверки; не политика хранения | [Команды](skills/README.md#проверки), [источники и потребители](skills/development/validation/analysis-baseline.md) |
 | `artifact-storage` | Выбор назначения, постоянные данные, завершение и очистка; не общая организация всех заметок | [Правила хранения](skills/artifact-storage.md), [текущее поведение](skills/development/agents-home/analysis-baseline.md), [открытый вопрос](skills/development/agents-home/roadmap.md) |
 
+Принятые изменения организации контекста и отложенный вопрос поиска по фичам —
+в [карте доработок Information Context](skills/development/information-context/roadmap.md).
+
 ID устойчивы для этого репозитория; отображаемые названия можно уточнять без
 переименования ID. При новых границах сначала обновляются эта карта и основания
 решения. Принадлежность определяется `domains`, а не именем каталога.

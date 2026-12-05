@@ -10,11 +10,13 @@ import sys
 import tempfile
 import unittest
 
+import yaml
+
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 from context_markup import clean_markdown
-from find_context import read_records, validate_record
+from find_context import read_notices, read_records, validate_record
 from prepare_document import headings, prepare
 from context_support import write_tree, write_updated_file
 
@@ -46,11 +48,105 @@ def note(value, body="Full context that is not part of discovery output."):
     return START + "\n# Synthetic context\n\n```task-context\n" + json.dumps(value) + "\n```\n\n" + body + "\n" + END + "\n"
 
 
+def document(value, body="Question, answer and evidence in ordinary Markdown."):
+    properties = {"document-role": "context", "domains": ["synthetic"], "context-layer": "domain"}
+    properties.update({"context-" + key.replace("_", "-"): item
+                       for key, item in value.items() if key != "schema_version"})
+    return "---\n" + yaml.safe_dump(properties, allow_unicode=True, sort_keys=False) + "---\n# Question\n\n" + body + "\n"
+
+
+def notice(value):
+    metadata = {k: v for k, v in value.items() if k not in ("schema_version", "type", "summary")}
+    return (f"> [!agent-{value['type']}] {value['summary']}\n"
+            f"> <!-- task-context {json.dumps(metadata)} -->\n> Local context.\n\n")
+
+
 class ContextRecordTests(unittest.TestCase):
+    def test_notice_types_statuses_and_cleanup_share_boundaries(self):
+        for kind, status in (("question", "answered"), ("note", "recorded"), ("note", "open"), ("decision", "accepted"), ("custom", "pending")):
+            value = record(kind=kind, status=status)
+            for newline, bom in (("\n", ""), ("\r\n", "\ufeff")):
+                text = bom + (notice(value) + "Reader text.\n").replace("\n", newline)
+                items, errors, unknown = read_notices(text, Path("working.md"))
+                self.assertEqual((errors, unknown), ([], []))
+                self.assertEqual(items, [{**value, "document": "working.md", "line": 1}])
+                self.assertEqual(clean_markdown(text).text, bom + newline + "Reader text." + newline)
+
+    def test_notice_examples_navigation_and_link_only_notices(self):
+        sample = notice(record())
+        text = "````markdown\n" + sample + "````\n\n> [!agent-navigation] Map\n> [Context](context.md)\n\n"
+        text += "> [!agent-question] Existing question\n> [Full question](question.md)\n\n"
+        items, errors, unknown = read_notices(text, Path("working.md"))
+        self.assertEqual((items, errors), ([], []))
+        self.assertEqual([(r["type"], r["summary"]) for r in unknown], [("question", "Existing question")])
+        literal = "> [!agent-note] Example\n> ```html\n> <!-- task-context {} -->\n> ```\n\n"
+        self.assertEqual(read_notices(literal, Path("example.md"))[0:2], ([], []))
+        literal = "> [!agent-note] Example\n>     <!-- task-context {} -->\n\n"
+        self.assertEqual(read_notices(literal, Path("example.md"))[0:2], ([], []))
+
+    def test_invalid_notice_metadata_preserves_other_records(self):
+        valid = notice(record("q-valid"))
+        invalid = [
+            notice(record()).replace('"status": "open"', '"status": "closed", "status": "open"'),
+            notice(record()).replace('"status": "open"', '"status": "wrong"'),
+            notice(record()).replace('"status": "open"', '"status": "open", "type": "question"'),
+            notice(record()).replace('"status": "open"', '"status": NaN'),
+            notice(record()).replace(" -->", ""),
+            "> [!agent-question] Bad\n> <!-- task-context [] -->\n\n",
+            "> [!agent-question] Bad\n> <!-- task-context {} -->\n> <!-- task-context {} -->\n\n",
+        ]
+        for text in invalid:
+            with self.subTest(text=text):
+                items, errors, unknown = read_notices(text + valid, Path("working.md"))
+                self.assertEqual([r["id"] for r in items], ["q-valid"])
+                self.assertTrue(errors)
+                self.assertEqual(unknown, [])
+
+    def test_nested_or_ambiguous_notices_are_reported(self):
+        for text in (notice(record()).replace("> ", "> > "), notice(record()).rstrip() + "\nReader text.\n"):
+            items, errors, unknown = read_notices(text, Path("working.md"))
+            self.assertEqual((items, unknown), ([], []))
+            self.assertTrue(errors)
+
+    def test_document_properties_preserve_record_and_source_without_body_wrappers(self):
+        value = record()
+        value["supersedes"] = "q-previous"
+        for newline, bom in (("\n", ""), ("\r\n", "\ufeff")):
+            with self.subTest(newline=newline):
+                original = bom + document(value).replace("\n", newline)
+                items, errors = read_records(original, Path("question.md"))
+                self.assertEqual(errors, [])
+                self.assertEqual(items, [{**value, "document": "question.md", "line": 1}])
+                self.assertEqual(clean_markdown(original).text, original)
+
+    def test_document_metadata_errors_keep_distinct_legacy_records(self):
+        invalid = [
+            document(record()).replace("context-status: open", "context-status: wrong"),
+            document(record()).replace("context-status: open", "context-status: open\ncontext-status: closed"),
+            document(record()).replace("document-role: context", "document-role: result"),
+            document({key: value for key, value in record().items() if key != "provenance"}),
+            document(record()).replace("revision: null", "revision: 2026-01-01"),
+            document(record()).replace("  role: user", "  role: user\n  role: assistant"),
+        ]
+        for text in invalid:
+            with self.subTest(text=text):
+                items, errors = read_records(text, Path("question.md"))
+                self.assertEqual(items, [])
+                self.assertTrue(errors)
+        items, errors = read_records(invalid[0] + note(record("q-legacy")), Path("mixed.md"))
+        self.assertEqual([item["id"] for item in items], ["q-legacy"])
+        self.assertTrue(errors)
+
+    def test_map_properties_are_not_a_context_record(self):
+        items, errors = read_records("---\ndocument-role: context\ncontext-layer: domain\ndomains: [synthetic]\n---\n# Map\n", Path("map.md"))
+        self.assertEqual((items, errors), ([], []))
+
     def test_valid_provenance_kinds_and_extension(self):
         for kind in ("dialogue", "code", "wiki", "tracker", "document", "observation", "custom-source"):
             with self.subTest(kind=kind):
                 validate_record(record(source_kind=kind))
+        # note was an extensible type in the legacy record format.
+        self.assertEqual(read_records(note(record(kind="note", status="open")), Path("legacy.md"))[1], [])
 
     def test_metadata_and_full_body_are_separate(self):
         items, errors = read_records(note(record(), "Evidence detail only in the full note."), Path("context/question.md"))
@@ -164,6 +260,75 @@ class ContextToolCommandTests(unittest.TestCase):
         self.assertEqual({r["id"] for r in value["result"]["records"]}, {"q-retention", "q-deferred"})
         self.assertEqual(value["result"]["coverage"], "structured-records-only")
         self.assertIn(str(self.material), value["result"]["unindexed_files"])
+
+    def test_document_question_lifecycle_uses_one_path_and_source_of_status(self):
+        for status in ("open", "answered", "closed", "open"):
+            with self.subTest(status=status):
+                self.full_note.write_text(document(record(status=status)), encoding="utf-8")
+                before = self.full_note.read_bytes()
+                process, result = self.query("--open-questions")
+                self.assertEqual(process.returncode, 0, process.stderr)
+                self.assertEqual([item["id"] for item in result["result"]["records"]],
+                                 [] if status == "closed" else ["q-retention"])
+                process, result = self.query("--type", "question", "--status", status,
+                                             "--document", self.material, "--source-kind", "dialogue")
+                self.assertEqual(process.returncode, 0, process.stderr)
+                self.assertEqual(result["result"]["records"][0]["document"], str(self.full_note))
+                self.assertEqual(result["result"]["records"][0]["status"], status)
+                self.assertEqual(self.full_note.read_bytes(), before)
+
+    def test_document_and_legacy_records_coexist_but_duplicate_identity_is_an_error(self):
+        self.full_note.write_text(document(record()), encoding="utf-8")
+        legacy = self.context / "legacy.md"
+        legacy.write_text(note(record("q-legacy")), encoding="utf-8")
+        process, result = self.query()
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertEqual({item["id"] for item in result["result"]["records"]}, {"q-retention", "q-legacy"})
+        self.full_note.write_text(document(record()) + note(record()), encoding="utf-8")
+        process, result = self.query("--type", "fact")
+        self.assertEqual(process.returncode, 1)
+        self.assertIn("Duplicate record id", result["errors"][0])
+
+    def test_search_combines_unlinked_documents_notices_and_legacy_records(self):
+        self.full_note.write_text(document(record()), encoding="utf-8")
+        (self.context / "legacy.md").write_text(note(record("q-legacy", status="closed")), encoding="utf-8")
+        for status in ("open", "answered", "closed"):
+            embedded = record("q-local", status=status)
+            embedded["applies_to"] = ["material.md#storage"]
+            self.material.write_text("# Working document\n\n" + notice(embedded) +
+                                     "> [!agent-question] Unclassified question\n> Check the evidence.\n", encoding="utf-8")
+            process, result = self.query("--open-questions")
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertEqual({r["id"] for r in result["result"]["records"]},
+                             {"q-retention"} if status == "closed" else {"q-retention", "q-local"})
+            self.assertEqual(result["result"]["unindexed_notices"][0]["type"], "question")
+            process, result = self.query("--type", "question", "--status", status, "--document", self.material)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn("q-local", [r["id"] for r in result["result"]["records"]])
+        self.material.write_text(notice(record()), encoding="utf-8")
+        process, result = self.query("--type", "fact")
+        self.assertEqual(process.returncode, 1)
+        self.assertTrue(any("Duplicate record id" in error for error in result["errors"]))
+
+    def test_working_document_callouts_cleanly_export_and_context_stays_intact(self):
+        self.full_note.write_text(document(record()) + notice(record("note-local", "note", "recorded")), encoding="utf-8")
+        queried, result = self.query("--type", "note")
+        self.assertEqual(queried.returncode, 0, queried.stderr)
+        self.assertEqual([r["id"] for r in result["result"]["records"]], ["note-local"])
+        reader = "# Synthetic policy\n\nThe result expires.\n\n> [!note] Reader note\n> Keep this.\n"
+        remarks = "\n> [!agent-question] Timing\n> [Full question](context/question.md)\n\n> [!agent-decision] Agreement\n> See the agreed condition.\n"
+        self.material.write_text(reader + remarks, encoding="utf-8")
+        before = self.full_note.read_bytes()
+        cleaned = self.run_cli("clean_context.py", "--input", self.project, "--in-place")
+        self.assertEqual(cleaned.returncode, 0, cleaned.stderr)
+        self.assertEqual(self.full_note.read_bytes(), before)
+        self.assertIn("Reader note", self.material.read_text(encoding="utf-8"))
+        self.assertNotIn("agent-question", self.material.read_text(encoding="utf-8"))
+        output = self.root / "export"
+        exported = self.run_cli("export_clean.py", "--input", self.project, "--output-root", output)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
+        self.assertFalse((output / "context/question.md").exists())
+        self.assertTrue((output / "material.md").exists())
 
     def test_invalid_float_metadata_keeps_partial_output_strictly_serializable(self):
         value = record("q-overflow")

@@ -12,7 +12,7 @@ MARKER = re.compile(r"^ {0,3}<!-- task-context:agent-only:(start(?: id=([a-z0-9-
 RESERVED = re.compile(r"^ {0,3}<!--\s*task-context:")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 QUOTE = re.compile(r"^ {0,3}>[ \t]?(.*)$")
-CALLOUT = re.compile(r"^ {0,3}>[ \t]?\[!([A-Za-z0-9-]+)\][+-]?(?:[ \t].*)?$", re.I)
+CALLOUT = re.compile(r"^ {0,3}>[ \t]?\[!([A-Za-z0-9-]+)\][+-]?(?:[ \t]+(.*))?$", re.I)
 NESTED_CALLOUT = re.compile(r"^(?: {0,3}>[ \t]?){2,}[ \t]*\[!([a-z0-9-]+)\][+-]?(?:[ \t].*)?$", re.I)
 
 

@@ -1,0 +1,51 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Палитра Task Context</title><style>
+body{margin:0;padding:28px;font:16px/1.5 system-ui,sans-serif;background:#eef0f3;color:#17212b}main{max-width:1240px;margin:auto}h1{font-size:25px;margin:0 0 8px}.intro{margin:0 0 22px} .themes{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{padding:22px;border-radius:12px}.theme-light{background:#fff;color:#24292f}.theme-dark{background:#1e1e1e;color:#dcddde}h2{margin:0 0 18px;font-size:19px}.callout{padding:12px 16px;border-radius:6px;margin:12px 0}.callout-title{font-weight:650}.callout p{font-size:14px;margin:6px 0 0}.callout code{font-size:12px;opacity:.8}.footer{font-size:13px;margin-top:20px}@media(max-width:760px){body{padding:14px}.themes{grid-template-columns:1fr}}
+/* Task Context callouts. Obsidian 1.13+; never restyles reader callouts. */
+.callout[data-callout^="agent-"] {
+  border-inline-start: 3px solid var(--callout-color);
+  background-color: color-mix(in srgb, var(--callout-color) 10%, transparent);
+}
+.callout[data-callout^="agent-"] .callout-title {
+  color: var(--callout-color);
+}
+
+.theme-light .callout[data-callout="agent-question"] { --callout-color: #8C5D00; }
+.theme-dark .callout[data-callout="agent-question"] { --callout-color: #E3B341; }
+.callout[data-callout="agent-question"] { --callout-icon: lucide-circle-help; }
+
+.theme-light .callout[data-callout="agent-fact"] { --callout-color: #0969DA; }
+.theme-dark .callout[data-callout="agent-fact"] { --callout-color: #79C0FF; }
+.callout[data-callout="agent-fact"] { --callout-icon: lucide-info; }
+
+.theme-light .callout[data-callout="agent-decision"] { --callout-color: #166D2F; }
+.theme-dark .callout[data-callout="agent-decision"] { --callout-color: #7EE787; }
+.callout[data-callout="agent-decision"] { --callout-icon: lucide-circle-check; }
+
+.theme-light .callout[data-callout="agent-proposal"] { --callout-color: #7040C2; }
+.theme-dark .callout[data-callout="agent-proposal"] { --callout-color: #D2A8FF; }
+.callout[data-callout="agent-proposal"] { --callout-icon: lucide-lightbulb; }
+
+.theme-light .callout[data-callout="agent-risk"] { --callout-color: #CF222E; }
+.theme-dark .callout[data-callout="agent-risk"] { --callout-color: #FF7B72; }
+.callout[data-callout="agent-risk"] { --callout-icon: lucide-triangle-alert; }
+
+.theme-light .callout[data-callout="agent-history"] { --callout-color: #57606A; }
+.theme-dark .callout[data-callout="agent-history"] { --callout-color: #8B949E; }
+.callout[data-callout="agent-history"] { --callout-icon: lucide-history; }
+
+.theme-light .callout[data-callout="agent-context"] { --callout-color: #0E7490; }
+.theme-dark .callout[data-callout="agent-context"] { --callout-color: #56D4DD; }
+.callout[data-callout="agent-context"] { --callout-icon: lucide-link; }
+
+.theme-light .callout[data-callout="agent-note"] { --callout-color: #0E7490; }
+.theme-dark .callout[data-callout="agent-note"] { --callout-color: #56D4DD; }
+.callout[data-callout="agent-note"] { --callout-icon: lucide-message-square; }
+
+.theme-light .callout[data-callout="agent-navigation"] { --callout-color: #4F46E5; }
+.theme-dark .callout[data-callout="agent-navigation"] { --callout-color: #A5B4FC; }
+.callout[data-callout="agent-navigation"] { --callout-icon: lucide-list-tree; }
+
+.theme-light .callout[data-callout="agent-action"] { --callout-color: #A74300; }
+.theme-dark .callout[data-callout="agent-action"] { --callout-color: #FFA657; }
+.callout[data-callout="agent-action"] { --callout-icon: lucide-list-todo; }
+</style></head><body><main><h1>Палитра агентских callout</h1><p class="intro">Светлая и тёмная темы. Цвета взяты из готового task-context.css. Это демонстрация палитры; оформление и иконки Obsidian появляются после включения snippet.</p><div class="themes"><section class="panel theme-light"><h2>Светлая тема</h2><article class="callout" data-callout="agent-question"><div class="callout-title">Открытый вопрос</div><p>Нужно ли напоминание за сутки до окончания срока скачивания?</p><code>[!agent-question]</code></article><article class="callout" data-callout="agent-fact"><div class="callout-title">Зафиксированный факт</div><p>В исходном коде задан срок 30 дней.</p><code>[!agent-fact]</code></article><article class="callout" data-callout="agent-note"><div class="callout-title">Уточнение</div><p>Область проверки ограничена демонстрационным исходником.</p><code>[!agent-note]</code></article><article class="callout" data-callout="agent-decision"><div class="callout-title">Принятое решение</div><p>Результат успешной задачи доступен 30 суток после её завершения.</p><code>[!agent-decision]</code></article><article class="callout" data-callout="agent-proposal"><div class="callout-title">Предложение</div><p>Добавить напоминание перед окончанием срока скачивания.</p><code>[!agent-proposal]</code></article><article class="callout" data-callout="agent-risk"><div class="callout-title">Риск</div><p>Пользователь может не успеть скачать результат.</p><code>[!agent-risk]</code></article><article class="callout" data-callout="agent-history"><div class="callout-title">История</div><p>Предыдущий срок в источниках этого примера не зафиксирован.</p><code>[!agent-history]</code></article><article class="callout" data-callout="agent-context"><div class="callout-title">Контекст</div><p>Полный контекст и источники</p><code>[!agent-context]</code></article><article class="callout" data-callout="agent-navigation"><div class="callout-title">Навигация</div><p>Хранение результатов</p><code>[!agent-navigation]</code></article><article class="callout" data-callout="agent-action"><div class="callout-title">Следующее действие</div><p>Согласовать необходимость напоминания.</p><code>[!agent-action]</code></article></section><section class="panel theme-dark"><h2>Тёмная тема</h2><article class="callout" data-callout="agent-question"><div class="callout-title">Открытый вопрос</div><p>Нужно ли напоминание за сутки до окончания срока скачивания?</p><code>[!agent-question]</code></article><article class="callout" data-callout="agent-fact"><div class="callout-title">Зафиксированный факт</div><p>В исходном коде задан срок 30 дней.</p><code>[!agent-fact]</code></article><article class="callout" data-callout="agent-note"><div class="callout-title">Уточнение</div><p>Область проверки ограничена демонстрационным исходником.</p><code>[!agent-note]</code></article><article class="callout" data-callout="agent-decision"><div class="callout-title">Принятое решение</div><p>Результат успешной задачи доступен 30 суток после её завершения.</p><code>[!agent-decision]</code></article><article class="callout" data-callout="agent-proposal"><div class="callout-title">Предложение</div><p>Добавить напоминание перед окончанием срока скачивания.</p><code>[!agent-proposal]</code></article><article class="callout" data-callout="agent-risk"><div class="callout-title">Риск</div><p>Пользователь может не успеть скачать результат.</p><code>[!agent-risk]</code></article><article class="callout" data-callout="agent-history"><div class="callout-title">История</div><p>Предыдущий срок в источниках этого примера не зафиксирован.</p><code>[!agent-history]</code></article><article class="callout" data-callout="agent-context"><div class="callout-title">Контекст</div><p>Полный контекст и источники</p><code>[!agent-context]</code></article><article class="callout" data-callout="agent-navigation"><div class="callout-title">Навигация</div><p>Хранение результатов</p><code>[!agent-navigation]</code></article><article class="callout" data-callout="agent-action"><div class="callout-title">Следующее действие</div><p>Согласовать необходимость напоминания.</p><code>[!agent-action]</code></article></section></div><p class="footer">Все сведения синтетические. Цвет передаёт тип информации; статус и происхождение указываются отдельно.</p></main></body></html>

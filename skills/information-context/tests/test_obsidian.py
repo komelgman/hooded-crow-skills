@@ -201,7 +201,7 @@ class PaletteContrastTest(unittest.TestCase):
     def test_accent_text_is_readable_on_its_tinted_background_in_both_themes(self):
         css = (SKILL / "assets/obsidian/task-context.css").read_text()
         entries = re.findall(r'\.theme-(light|dark) \.callout\[data-callout="(agent-[a-z-]+)"\] \{ --callout-color: (#[A-Fa-f0-9]{6}); \}', css)
-        self.assertEqual(len(entries), 18)
+        self.assertEqual(len(entries), 20)
         def luminance(rgb):
             values = [v / 255 for v in rgb]
             return sum(w * (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4)

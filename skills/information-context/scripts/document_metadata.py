@@ -12,11 +12,15 @@ def frontmatter_end(lines: list[str]) -> int:
     raise ValueError("Unclosed YAML frontmatter; close it before processing document content")
 
 
-def document_role(text: str) -> str | None:
+CONTEXT_FIELDS = ("id", "type", "status", "summary", "applies-to", "provenance", "supersedes")
+
+
+def document_properties(text: str) -> dict:
+    """Read properties once, rejecting ambiguous role and context metadata."""
     lines = text.lstrip("\ufeff").splitlines(keepends=True)
     prefix = frontmatter_end(lines)
     if not prefix:
-        return None
+        return {}
     frontmatter = "".join(lines[1:prefix - 1])
     try:
         import yaml
@@ -27,12 +31,33 @@ def document_role(text: str) -> str | None:
         if node is not None and not isinstance(node, yaml.MappingNode):
             raise ValueError("YAML frontmatter must be a property mapping")
         if node is not None:
-            roles = [key for key, _ in node.value if isinstance(key, yaml.ScalarNode) and key.value == "document-role"]
-            if len(roles) > 1:
-                raise ValueError("Duplicate document-role property")
+            names = [key.value for key, _ in node.value if isinstance(key, yaml.ScalarNode)]
+            for name in ("document-role", *("context-" + field for field in CONTEXT_FIELDS)):
+                if names.count(name) > 1:
+                    raise ValueError(f"Duplicate {name} property")
+            pending = [value for key, value in node.value
+                       if isinstance(key, yaml.ScalarNode) and key.value in {"context-" + field for field in CONTEXT_FIELDS}]
+            visited = set()
+            while pending:
+                child = pending.pop()
+                if id(child) in visited:
+                    continue
+                visited.add(id(child))
+                if isinstance(child, yaml.MappingNode):
+                    keys = [key.value for key, _ in child.value if isinstance(key, yaml.ScalarNode)]
+                    if len(keys) != len(set(keys)):
+                        raise ValueError("Duplicate key in context metadata")
+                    pending.extend(value for _, value in child.value)
+                elif isinstance(child, yaml.SequenceNode):
+                    pending.extend(child.value)
         metadata = yaml.safe_load(frontmatter) or {}
     except yaml.YAMLError as error:
         raise ValueError(f"Invalid YAML frontmatter: {error}") from error
+    return metadata
+
+
+def document_role(text: str) -> str | None:
+    metadata = document_properties(text)
     if "document-role" not in metadata:
         return None
     role = metadata["document-role"]
