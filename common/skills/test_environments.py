@@ -1,6 +1,7 @@
 """Prepare isolated, reusable test environments for each skill."""
 from __future__ import annotations
 
+from collections import deque
 import hashlib
 import re
 from pathlib import Path
@@ -18,9 +19,24 @@ def requirements(root: Path, name: str):
 def environment_path(root: Path, cache: Path, name: str):
     digest = hashlib.sha256()
     digest.update((str(Path(sys.executable).resolve()) + sys.version).encode())
-    for path in requirements(root, name):
+    # Test requirements may include optional runtime dependencies in the package.
+    # Fingerprint those inputs without making them direct installation targets.
+    pending = deque(requirements(root, name))
+    seen = set()
+    while pending:
+        path = pending.popleft()
+        if path in seen:
+            continue
+        seen.add(path)
+        content = path.read_bytes()
         digest.update(path.name.encode())
-        digest.update(path.read_bytes())
+        digest.update(content)
+        for line in content.splitlines():
+            match = re.fullmatch(rb"\s*(?:-r\s*|--requirement[=\s]+)([\w.-]+\.txt)\s*(?:#.*)?", line)
+            if match:
+                included = path.with_name(match[1].decode("ascii"))
+                if included.is_file() and not included.is_symlink():
+                    pending.append(included)
     return cache / name / digest.hexdigest()[:20]
 
 
