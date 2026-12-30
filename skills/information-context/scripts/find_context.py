@@ -1,4 +1,4 @@
-"""Find structured context records with provenance, without reading remote sources."""
+"""Find structured context records or matching lines in local Markdown."""
 from __future__ import annotations
 
 import argparse
@@ -203,9 +203,29 @@ def matches_document(record: dict, document: Path) -> bool:
 def describe() -> dict:
     return {"schema_version": "1.0", "operation": OPERATION,
             "arguments": [{"name": name} for name in ("--input", "--type", "--status", "--open-questions",
-                          "--source-kind", "--document", "--text", "--format")],
+                          "--source-kind", "--document", "--text", "--full-text", "--format")],
             "defaults": {"format": "text", "filters": "all structured records in selected files"},
             "side_effects": [], "exit_codes": {"success": 0, "incomplete_or_invalid": 1, "invalid_arguments": 2}}
+
+
+def search_lines(paths: list[Path], phrase: str, options: dict) -> dict:
+    """A Markdown line has no inferred record status, even near a valid notice."""
+    matches, errors = [], []
+    needle = re.compile(re.escape(phrase), re.IGNORECASE)
+    for path in paths:
+        try:
+            lines = path.read_text(encoding="utf-8-sig").splitlines()
+        except (OSError, UnicodeError) as error:
+            errors.append(f"{path}: {error}")
+            continue
+        for number, line in enumerate(lines, 1):
+            match = needle.search(line)
+            if not match:
+                continue
+            start = max(0, match.start() - 80) if len(line) > 240 else 0
+            matches.append({"document": str(path), "line": number, "excerpt": line[start:start + 240]})
+    result = {"matches": matches, "files_scanned": len(paths), "coverage": "markdown-lines"}
+    return result_envelope(options, operation=OPERATION, result=result, errors=errors)
 
 
 def main(argv=None) -> int:
@@ -219,6 +239,7 @@ def main(argv=None) -> int:
     parser.add_argument("--source-kind", action="append", help="Provenance kind, e.g. dialogue, code, wiki, tracker")
     parser.add_argument("--document", type=Path, help="Only records applying to this local document")
     parser.add_argument("--text", help="Case-insensitive substring of id or summary")
+    parser.add_argument("--full-text", help="Find literal text in Markdown lines, without record filters")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--describe", action="store_true")
     args = parser.parse_args(argv)
@@ -229,6 +250,28 @@ def main(argv=None) -> int:
         parser.error("--input is required")
     if args.open_questions and (args.types or args.status):
         parser.error("--open-questions cannot be combined with --type or --status")
+    if args.full_text is not None:
+        if not args.full_text.strip() or args.full_text.splitlines() != [args.full_text]:
+            parser.error("--full-text requires a nonempty single-line phrase")
+        if (args.open_questions or args.types or args.status or args.source_kind or
+                args.document or args.text is not None):
+            parser.error("--full-text cannot be combined with record filters")
+        options = {"input": [str(p) for p in args.input], "full_text": args.full_text}
+        try:
+            paths, _ = documents(args.input)
+            envelope = search_lines(paths, args.full_text, options)
+        except (OSError, ValueError) as error:
+            envelope = result_envelope(options, operation=OPERATION, error=error)
+        if args.format == "json":
+            print(json.dumps(envelope, ensure_ascii=False))
+        else:
+            hits = envelope["result"].get("matches", [])
+            for hit in hits:
+                print(f"{hit['document']}:{hit['line']}: {hit['excerpt']}")
+            print(f"Matching lines: {len(hits)}; coverage: Markdown source, no status inferred")
+            for message in envelope["errors"]:
+                print(f"CONTEXT_SEARCH_ERROR: {message}", file=sys.stderr)
+        return 0 if envelope["complete"] else 1
     types = ["question"] if args.open_questions else args.types
     statuses = ["open", "deferred", "answered"] if args.open_questions else args.status
     options = {"input": [str(p) for p in args.input], "types": types, "statuses": statuses,
