@@ -15,6 +15,11 @@
           "error_guard": null
         },
         {
+          "path": "scripts/context_changes.py",
+          "describe": "shared",
+          "error_guard": null
+        },
+        {
           "path": "scripts/export_clean.py",
           "describe": "shared",
           "error_guard": null
