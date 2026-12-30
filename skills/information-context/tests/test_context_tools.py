@@ -246,6 +246,49 @@ class ContextToolCommandTests(unittest.TestCase):
         process = self.run_cli("find_context.py", "--input", self.project, "--format", "json", *arguments)
         return process, json.loads(process.stdout)
 
+    def test_full_text_finds_body_and_unindexed_prose_without_assigning_status(self):
+        for path in (self.material, self.full_note):
+            with path.open("a", encoding="utf-8") as stream:
+                stream.write("\nУсловия пилота 17/25\n")
+        self.assertEqual(self.query("--text", "17/25")[1]["result"]["records"], [])
+        process, value = self.query("--full-text", "ПИЛОТА 17/25")
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertEqual(value["result"]["coverage"], "markdown-lines")
+        hits = value["result"]["matches"]
+        self.assertEqual(len(hits), 2)
+        self.assertEqual({h["document"] for h in hits}, {str(self.material), str(self.full_note)})
+        for hit in hits:
+            self.assertNotIn("status", hit)
+            line = Path(hit["document"]).read_text(encoding="utf-8").splitlines()[hit["line"] - 1]
+            self.assertEqual(line, hit["excerpt"])
+
+    def test_full_text_searches_raw_markdown_and_keeps_matches_inside_excerpt(self):
+        path = self.context / "unclassified.markdown"
+        path.write_text("Ошибки\n```task-context\n" + "a" * 500 + "[v2.3]\n```\nv2x3\n", encoding="utf-8")
+        structured, result = self.query()
+        self.assertEqual(structured.returncode, 1)
+        self.assertFalse(result["complete"])
+        process, result = self.query("--full-text", "[V2.3]")
+        self.assertEqual(process.returncode, 0)
+        hits = result["result"]["matches"]
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["line"], 3)
+        self.assertIn("[v2.3]", hits[0]["excerpt"])
+        self.assertLessEqual(len(hits[0]["excerpt"]), 240)
+        text = self.run_cli("find_context.py", "--input", path, "--full-text", "[v2.3]")
+        self.assertIn(f"{path}:3:", text.stdout)
+        self.assertIn("no status inferred", text.stdout)
+
+    def test_full_text_reports_read_errors_and_rejects_record_filters(self):
+        (self.project / "broken.md").write_bytes(b"\xff")
+        process, value = self.query("--full-text", "Reader content")
+        self.assertEqual(process.returncode, 1)
+        self.assertFalse(value["complete"])
+        self.assertEqual(len(value["result"]["matches"]), 1)
+        for extra in (["--full-text", " "], ["--full-text", "x", "--status", "accepted"]):
+            process = self.run_cli("find_context.py", "--input", self.project, *extra)
+            self.assertEqual(process.returncode, 2)
+
     def prepare_cli(self, *arguments):
         return self.run_cli("prepare_document.py", "--input", self.material, "--summary", "Retention countdown, repeat downloads and expiry behavior.",
                             "--context", "context/question.md",
