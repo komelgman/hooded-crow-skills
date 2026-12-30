@@ -6,12 +6,12 @@ from collections import Counter
 import json
 import os
 from pathlib import Path
-import re
 import sys
 from urllib.parse import quote, urlsplit
 
-from context_markup import FENCE, agent_regions
-from context_support import input_path, result_envelope, write_new_file, write_updated_file
+from context_markup import agent_regions, headings
+from context_links import require_anchor, view_conflicts
+from context_support import absolute, input_path, under, result_envelope, write_new_file, write_updated_file
 from document_metadata import document_role, frontmatter_end
 
 
@@ -19,58 +19,7 @@ OPERATION = "task-context.prepare-document"
 NAVIGATION_THRESHOLD = 100
 
 
-def plain_title(value: str) -> str:
-    value = re.sub(r"!?\[([^]]+)\]\([^)]*\)", r"\1", value)
-    value = re.sub(r"<[^>]*>", "", value)
-    value = re.sub(r"(?<!\w)(_+)(\S(?:.*?\S)?)\1(?!\w)", r"\2", value)
-    return re.sub(r"[`*]", "", value).strip()
-
-
-def headings(text: str) -> list[dict]:
-    bom = "\ufeff" if text.startswith("\ufeff") else ""
-    lines = text[len(bom):].splitlines(keepends=True)
-    prefix = frontmatter_end(lines)
-    fence, previous = None, None
-    result, used = [], set()
-    for index, line in enumerate(lines):
-        if index < prefix:
-            previous = None
-            continue
-        content = line.rstrip("\r\n")
-        candidate = FENCE.fullmatch(content)
-        if fence is not None:
-            if candidate and candidate[1][0] == fence[0] and len(candidate[1]) >= fence[1] and not candidate[2].strip():
-                fence = None
-            previous = None
-            continue
-        if candidate and (candidate[1][0] != "`" or "`" not in candidate[2]):
-            fence = candidate[1][0], len(candidate[1])
-            previous = None
-            continue
-        match = re.fullmatch(r" {0,3}(#{1,6})(?:[ \t]+(.*)|[ \t]*)", content)
-        underline = re.fullmatch(r" {0,3}(=+|-+)[ \t]*", content)
-        if match:
-            level, title, number = len(match[1]), re.sub(r"[ \t]+#+[ \t]*$", "", match[2] or ""), index + 1
-        elif underline and previous is not None:
-            level, title, number = (1 if underline[1][0] == "=" else 2), previous[1], previous[0]
-        else:
-            previous = (index + 1, content.strip()) if content.strip() and not content.startswith((" ", "\t", ">", "<")) else None
-            continue
-        previous = None
-        title = plain_title(title)
-        slug = re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
-        if not slug:
-            continue
-        anchor, suffix = slug, 0
-        while anchor in used:
-            suffix += 1
-            anchor = f"{slug}-{suffix}"
-        used.add(anchor)
-        result.append({"level": level, "title": title, "anchor": anchor, "line": number})
-    return result
-
-
-def context_link(ref: str, source: Path, output: Path) -> str:
+def context_link(ref: str, source: Path, output: Path, views=()) -> str:
     if not ref.strip() or "\n" in ref or "\r" in ref:
         raise ValueError("--context must be one nonempty document reference")
     parsed = urlsplit(ref)
@@ -79,9 +28,14 @@ def context_link(ref: str, source: Path, output: Path) -> str:
             raise ValueError("--context URL must include a host")
         return quote(ref, safe=":/?=&%#.-_~")
     path, separator, fragment = ref.partition("#")
-    target = (source.parent / path).resolve(strict=True) if path else source
+    target = source.parent / path if path else source
+    if under(absolute(target), views):
+        raise ValueError("A derived view cannot be the source of a navigation notice")
+    target = input_path(target)
     if not target.is_file():
         raise ValueError("--context must point to a full-context document")
+    if fragment and target.suffix.lower() in (".md", ".markdown"):
+        require_anchor(target.read_text(encoding="utf-8"), fragment)
     relative = os.path.relpath(target, output.parent).replace(os.sep, "/")
     return quote(relative, safe="/.-_~") + ("#" + quote(fragment, safe="-._~") if separator else "")
 
@@ -148,7 +102,7 @@ def prepare(text: str, summary: str, ref: str,
 def describe() -> dict:
     return {"schema_version": "1.0", "operation": OPERATION,
             "arguments": [{"name": name} for name in ("--input", "--summary", "--context",
-                          "--output", "--in-place", "--check", "--max-depth", "--max-items", "--link-style", "--format")],
+                          "--output", "--in-place", "--check", "--max-depth", "--max-items", "--link-style", "--view-root", "--format")],
             "defaults": {"navigation_threshold": NAVIGATION_THRESHOLD, "max_depth": 3, "max_items": 30,
                          "link_style": "markdown", "format": "text"},
             "side_effects": ["Creates --output or updates --input only with explicit --in-place; --check writes nothing"],
@@ -170,6 +124,7 @@ def main(argv=None) -> int:
     parser.add_argument("--max-items", type=int, default=30)
     parser.add_argument("--link-style", choices=("markdown", "obsidian"), default="markdown",
                         help="Heading fragments: GitHub-style slugs or URL-encoded Obsidian heading text")
+    parser.add_argument("--view-root", type=Path, action="append", help="Disallow a derived view as a source")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--describe", action="store_true")
     args = parser.parse_args(argv)
@@ -187,12 +142,17 @@ def main(argv=None) -> int:
     options = {"input": str(args.input), "output": str(args.output) if args.output else None,
                "in_place": args.in_place, "check": args.check, "link_style": args.link_style}
     try:
+        views = [absolute(p) for p in args.view_root or ()]
+        if under(absolute(args.input), views) or (args.output and under(absolute(args.output), views)):
+            raise ValueError("Do not update a derived view as a context source")
         source = input_path(args.input)
         raw = source.read_bytes()
         target = args.output or source
-        ref = context_link(args.context, source, target)
+        ref = context_link(args.context, source, target, views)
         text, details = prepare(raw.decode("utf-8"), args.summary, ref,
                                 args.max_depth, args.max_items, args.link_style)
+        if view_conflicts(target, text, [], views):
+            raise ValueError("Navigation must not introduce a reference to a derived view")
         data = text.encode("utf-8")
         changed = data != raw
         wrote = False

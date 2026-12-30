@@ -12,6 +12,11 @@ from common.skills import file_lock as locks
 
 
 class FileLockTests(unittest.TestCase):
+    def test_information_context_uses_standalone_copy_of_shared_lock(self):
+        shared = Path(locks.__file__)
+        packaged = shared.parents[2] / "skills/information-context/scripts/file_lock.py"
+        self.assertEqual(packaged.read_bytes(), shared.read_bytes())
+
     def test_second_process_can_only_lock_after_release(self):
         probe = """
 import sys
