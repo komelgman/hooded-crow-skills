@@ -61,7 +61,7 @@ def markdown_links(text: str, *, delivery=False, visible=None):
                 # Match reader prose across emphasis, never across paragraphs,
                 # raw HTML, link destinations, metadata or literal examples.
                 visible.append("".join(
-                    part.content if part.type in {"text", "code_inline"} else
+                    part.content if part.type == "text" or (part.type == "code_inline" and delivery) else
                     " " if part.type in {"softbreak", "hardbreak"} else
                     "\n" if part.type in {"html_inline", "image"} else ""
                     for part in block.children))
@@ -159,12 +159,16 @@ def view_conflicts(path, text, records, views, *, known=None, uncertain=None):
         references.add(value)
         if "](" in value or "[[" in value or re.search(r"<(?:a|img|object|video)\b", value, re.I):
             references.update(markdown_links(value))
-    # Include bare local file names in prose, outside fenced examples.
+    # Only actual links, properties and path-like references justify an unknown-role
+    # warning. Bare words can still expose a known view by its exact filename.
+    addresses = references.copy()
     for passage in passages:
         for word in passage.split():
             word = word.strip("()[]<>\"',;").rstrip(".")
-            if re.search(r"\.[a-z0-9]{1,12}(?:[?#].*)?$", word, re.I):
+            if re.search(r"(?<!\.)\.[a-z][a-z0-9]{0,11}(?:[?#].*)?$", word, re.I):
                 references.add(word)
+                if "/" in word or "\\" in word:
+                    addresses.add(word)
     issues = []
     for ref in sorted(references):
         try:
@@ -174,8 +178,8 @@ def view_conflicts(path, text, records, views, *, known=None, uncertain=None):
             continue
         if location and under(location[0], views):
             issues.append(f"{path}: link from source to a derived view")
-        elif (location and uncertain is not None and location[0] not in known
-              and location[0].suffix and (" " not in ref or ref in passages)):
+        elif (location and ref in addresses and uncertain is not None and location[0] not in known
+              and re.fullmatch(r"\.[a-z][a-z0-9]{0,11}", location[0].suffix, re.I)):
             uncertain.add(location[0])
     return issues
 

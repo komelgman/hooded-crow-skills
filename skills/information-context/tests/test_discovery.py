@@ -152,3 +152,10 @@ class DiscoveryTests(CommandTest):
         self.cli("prepare_document", *args, "--summary", "See [show](view.html)", "--in-place", ok=False)
         self.assertEqual(before, snapshot(self.project))
         self.cli("prepare_document", *args, "--summary", "See evidence", "--check")
+
+    def test_versions_and_code_examples_are_not_material_roles(self):
+        self.target.write_text("Tested on Python 3.14.4 with `scripts/inspect.py` and `old/view.html`.\n",
+                               encoding="utf-8")
+        view = self.notes / "old"
+        result = self.find("--view-root", view, "--audit")
+        self.assertEqual(result["result"]["audit"]["unknown_local_roles"], 0)
