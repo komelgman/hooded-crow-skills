@@ -38,6 +38,11 @@
           "path": "scripts/prepare_document.py",
           "describe": "shared",
           "error_guard": null
+        },
+        {
+          "path": "scripts/promote_context.py",
+          "describe": "shared",
+          "error_guard": null
         }
       ],
       "internal_entrypoints": [],
