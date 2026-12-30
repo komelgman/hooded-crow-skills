@@ -15,6 +15,11 @@
           "error_guard": null
         },
         {
+          "path": "scripts/context_changes.py",
+          "describe": "shared",
+          "error_guard": null
+        },
+        {
           "path": "scripts/export_clean.py",
           "describe": "shared",
           "error_guard": null
@@ -25,7 +30,17 @@
           "error_guard": null
         },
         {
+          "path": "scripts/java_context.py",
+          "describe": "shared",
+          "error_guard": null
+        },
+        {
           "path": "scripts/prepare_document.py",
+          "describe": "shared",
+          "error_guard": null
+        },
+        {
+          "path": "scripts/promote_context.py",
           "describe": "shared",
           "error_guard": null
         }

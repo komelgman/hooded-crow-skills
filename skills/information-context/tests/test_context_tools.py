@@ -358,7 +358,8 @@ class ContextToolCommandTests(unittest.TestCase):
         queried, result = self.query("--type", "note")
         self.assertEqual(queried.returncode, 0, queried.stderr)
         self.assertEqual([r["id"] for r in result["result"]["records"]], ["note-local"])
-        reader = "# Synthetic policy\n\nThe result expires.\n\n> [!note] Reader note\n> Keep this.\n"
+        # The positive case must include the anchor declared by the standalone question.
+        reader = "# Synthetic policy\n\n## Storage\n\nThe result expires.\n\n> [!note] Reader note\n> Keep this.\n"
         remarks = "\n> [!agent-question] Timing\n> [Full question](context/question.md)\n\n> [!agent-decision] Agreement\n> See the agreed condition.\n"
         self.material.write_text(reader + remarks, encoding="utf-8")
         before = self.full_note.read_bytes()

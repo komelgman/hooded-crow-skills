@@ -1,11 +1,17 @@
 """Local document discovery and output helpers for Task Context commands."""
 from __future__ import annotations
 
+from contextlib import contextmanager, ExitStack
+from dataclasses import dataclass
+import hashlib
 import os
 from pathlib import Path
 import stat
 import sys
 import tempfile
+import unicodedata
+
+from file_lock import file_lock
 
 
 def configure_stdio() -> None:
@@ -18,6 +24,7 @@ def configure_stdio() -> None:
 def check_new_file(path: Path) -> None:
     if path.exists() or path.is_symlink():
         raise FileExistsError(f"Output already exists: {path}; choose a new --output file")
+    input_path(path.parent)
     if not path.parent.is_dir():
         raise FileNotFoundError(f"Output parent must be an existing directory: {path.parent}")
 
@@ -63,39 +70,116 @@ def walk_error(error: OSError) -> None:
     raise error
 
 
-def documents(inputs: list[Path], root: Path | None = None) -> tuple[list[Path], Path]:
-    found: set[Path] = set()
-    bases = []
-    for item in inputs:
-        item = input_path(item)
-        bases.append(item if item.is_dir() else item.parent)
+def absolute(path: Path) -> Path:
+    """Compare local addresses lexically, without dereferencing their targets."""
+    value = Path(os.path.abspath(path))
+    if sys.platform == "darwin" and len(value.parts) > 1 and value.parts[1] in ("tmp", "var", "etc"):
+        alias = Path(value.anchor) / value.parts[1]
+        if alias.resolve() == Path("/private") / alias.name:
+            return Path("/private").joinpath(*value.parts[1:])
+    return value
+
+
+def under(path: Path, roots) -> bool:
+    if sys.platform == "darwin" and roots:
+        # View exclusions stay conservative on common case-insensitive macOS volumes.
+        def folded(value):
+            return Path(unicodedata.normalize("NFC", str(value)).casefold())
+        return any(folded(path).is_relative_to(folded(base)) for base in roots)
+    return any(path.is_relative_to(base) for base in roots)
+
+
+def covered_link(alias, selected):
+    """Compare the link value, without traversing it, to separately selected roots."""
+    try:
+        value = os.readlink(alias)
+    except OSError:
+        return False
+    if os.name == "nt":
+        value = value.removeprefix("\\\\?\\")
+    return absolute(alias.parent / value) in selected
+
+
+@dataclass(frozen=True)
+class Scope:
+    paths: list[Path]
+    base: Path
+    inputs: tuple[Path, ...]
+    views: tuple[Path, ...]
+    skipped_links: int
+
+    def coverage_errors(self):
+        if self.skipped_links:
+            return [f"Skipped {self.skipped_links} linked directories. Select authorized physical roots explicitly."]
+        return []
+
+
+def select_scope(inputs: list[Path], root: Path | None = None, views=(), *, allow_empty=False) -> Scope:
+    """Constrain inputs before walking. Never infer permission from a link or metadata."""
+    boundary = input_path(root) if root else None
+    if boundary and not boundary.is_dir():
+        raise ValueError("--root must be a directory containing every selected document")
+    excluded = tuple(absolute(p) for p in (views or ()))
+    selected = []
+    for arg in inputs:
+        path = absolute(arg)
+        if boundary and not path.is_relative_to(boundary):
+            raise ValueError("Selected input outside --root")
+        if under(path, excluded):
+            raise ValueError("Selected input is in a derived view")
+        item = input_path(arg)
+        if item != path or (boundary and not item.is_relative_to(boundary)):
+            raise ValueError("Input resolved outside its selected location")
         if ".git" in item.parts:
-            continue
+            raise ValueError("Git internals are not a document source")
+        if not (item.is_file() or item.is_dir()):
+            raise ValueError("Expected a regular file or a directory")
+        selected.append(item)
+    physical = {p for p in selected if p.is_dir()}
+    found: set[Path] = set()
+    skipped = set()
+    bases = []
+    for item in selected:
+        bases.append(item if item.is_dir() else item.parent)
         if item.is_file():
             if item.suffix.lower() in (".md", ".markdown"):
                 found.add(item)
             continue
         for folder, dirs, names in os.walk(item, onerror=walk_error, followlinks=False):
             parent = Path(folder)
-            dirs[:] = [d for d in dirs if d != ".git" and not is_link(parent / d)]
+            for name in dirs[:]:
+                path = parent / name
+                if name == ".git" or under(path, excluded):
+                    dirs.remove(name)
+                elif is_link(path):
+                    if not covered_link(path, physical):
+                        skipped.add(path)
+                    dirs.remove(name)
             for name in names:
                 path = parent / name
-                if path.suffix.lower() not in (".md", ".markdown"):
+                if under(path, excluded) or path.suffix.lower() not in (".md", ".markdown"):
                     continue
                 if is_link(path):
                     raise ValueError(f"Input symlinks are not followed: {path}")
                 if path.is_file():
                     found.add(path)
-    if not found:
-        raise ValueError("No Markdown documents in the selected --input scope")
-    base = root.resolve(strict=True) if root else Path(os.path.commonpath(bases))
-    if not base.is_dir() or any(not path.is_relative_to(base) for path in found):
-        raise ValueError("--root must be a directory containing every selected document")
-    return sorted(found), base
+    if not found and not allow_empty:
+        detail = " (linked directories skipped)" if skipped else ""
+        raise ValueError("No Markdown documents in the selected --input scope" + detail)
+    base = boundary or Path(os.path.commonpath(bases))
+    return Scope(sorted(found), base, tuple(sorted(set(selected))), excluded, len(skipped))
+
+
+def documents(inputs: list[Path], root: Path | None = None, views=()) -> tuple[list[Path], Path]:
+    scope = select_scope(inputs, root, views)
+    if scope.skipped_links:
+        raise ValueError(scope.coverage_errors()[0])
+    return scope.paths, scope.base
 
 
 def write_tree(destination: Path, files: list[tuple[Path, bytes]]) -> None:
     """Create a new tree; on failure remove only outputs created by this call."""
+    input_path(destination.parent)
     destination.mkdir()
     created_files, created_dirs = [], [destination]
     try:
@@ -124,8 +208,39 @@ def write_tree(destination: Path, files: list[tuple[Path, bytes]]) -> None:
         raise
 
 
+@contextmanager
+def locked_paths(paths):
+    """Use stable, ordered side locks. Locking a replaced inode would not protect its new owner."""
+    directory = Path(tempfile.gettempdir()).resolve() / ("ic-locks-" + str(getattr(os, "getuid", lambda: "local")()))
+    directory.mkdir(mode=0o700, exist_ok=True)
+    input_path(directory)
+    if os.name != "nt" and (directory.stat().st_uid != os.getuid() or directory.stat().st_mode & 0o077):
+        raise ValueError("Expected a private lock directory")
+    keys = set()
+    for path in paths:
+        name = unicodedata.normalize("NFC", str(absolute(path))).casefold()
+        keys.add(hashlib.sha256(os.fsencode(name)).hexdigest())
+    with ExitStack() as stack:
+        for key in sorted(keys):
+            filename = directory / (key + ".lock")
+            if filename.is_symlink():
+                raise ValueError("Unexpected link for a coordination file")
+            stream = stack.enter_context(filename.open("a+b"))
+            try:
+                stack.enter_context(file_lock(stream, blocking=False))
+            except BlockingIOError as exc:
+                raise ValueError("Concurrent writer active; keep the proposed change and reread the inputs") from exc
+        yield
+
+
 def write_updated_file(path: Path, data: bytes, expected: bytes) -> None:
-    """Replace an explicitly selected file, checking its previously read contents."""
+    """Compare and replace under the same lock used by every cooperating writer."""
+    with locked_paths([path]):
+        replace_locked(path, data, expected)
+
+
+def replace_locked(path: Path, data: bytes, expected: bytes) -> None:
+    """Caller holds the lock for this path across the whole operation."""
     path = input_path(path)
     mode = stat.S_IMODE(path.stat().st_mode)
     temporary = None
@@ -139,6 +254,8 @@ def write_updated_file(path: Path, data: bytes, expected: bytes) -> None:
         if input_path(path).read_bytes() != expected:
             raise ValueError("Input changed during preparation; reread it before updating")
         os.replace(temporary, path)
+        if input_path(path).read_bytes() != data:
+            raise ValueError("File changed after replacement; review the current original before continuing")
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)

@@ -121,6 +121,18 @@ def agent_regions(text: str) -> list[Region]:
     return regions
 
 
+POINTER_LABEL = "Полная запись · "
+
+
+def removable_end(lines, region):
+    """Include one redundant separator only when a neighbouring blank already remains."""
+    end = region.end
+    if (not region.is_navigation and end < len(lines) and not lines[end].strip()
+            and (region.start == 0 or not lines[region.start - 1].strip())):
+        end += 1
+    return end
+
+
 def clean_markdown(text: str) -> Cleaned:
     """Preserve all unmarked text, including literal delimiters in code."""
     regions = agent_regions(text)
@@ -156,3 +168,54 @@ def inspect_document(path: Path) -> CleanupDocument:
         raise ValueError(f"{path}: {error}") from error
     content = cleaned.text.encode("utf-8") if cleaned.removed_blocks else original
     return CleanupDocument(path, role, original, content, cleaned.removed_blocks)
+
+
+def plain_title(value: str) -> str:
+    value = re.sub(r"!?\[([^]]+)\]\([^)]*\)", r"\1", value)
+    value = re.sub(r"<[^>]*>", "", value)
+    value = re.sub(r"(?<!\w)(_+)(\S(?:.*?\S)?)\1(?!\w)", r"\2", value)
+    return re.sub(r"[`*]", "", value).strip()
+
+
+def headings(text: str) -> list[dict]:
+    bom = "\ufeff" if text.startswith("\ufeff") else ""
+    lines = text[len(bom):].splitlines(keepends=True)
+    prefix = frontmatter_end(lines)
+    fence, previous = None, None
+    result, used = [], set()
+    for index, line in enumerate(lines):
+        if index < prefix:
+            previous = None
+            continue
+        content = line.rstrip("\r\n")
+        candidate = FENCE.fullmatch(content)
+        if fence is not None:
+            if candidate and candidate[1][0] == fence[0] and len(candidate[1]) >= fence[1] and not candidate[2].strip():
+                fence = None
+            previous = None
+            continue
+        if candidate and (candidate[1][0] != "`" or "`" not in candidate[2]):
+            fence = candidate[1][0], len(candidate[1])
+            previous = None
+            continue
+        match = re.fullmatch(r" {0,3}(#{1,6})(?:[ \t]+(.*)|[ \t]*)", content)
+        underline = re.fullmatch(r" {0,3}(=+|-+)[ \t]*", content)
+        if match:
+            level, title, number = len(match[1]), re.sub(r"[ \t]+#+[ \t]*$", "", match[2] or ""), index + 1
+        elif underline and previous is not None:
+            level, title, number = (1 if underline[1][0] == "=" else 2), previous[1], previous[0]
+        else:
+            previous = (index + 1, content.strip()) if content.strip() and not content.startswith((" ", "\t", ">", "<")) else None
+            continue
+        previous = None
+        title = plain_title(title)
+        slug = re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+        if not slug:
+            continue
+        anchor, suffix = slug, 0
+        while anchor in used:
+            suffix += 1
+            anchor = f"{slug}-{suffix}"
+        used.add(anchor)
+        result.append({"level": level, "title": title, "anchor": anchor, "line": number})
+    return result

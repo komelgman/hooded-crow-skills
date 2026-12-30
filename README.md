@@ -5,7 +5,7 @@
 
 | Скилл | Назначение |
 |---|---|
-| [Information Context](skills/information-context/SKILL.md) | Контекст задач и проектов: заметки, источники, решения, поиск и очистка агентских пометок |
+| [Information Context](skills/information-context/SKILL.md) | Заметки, решения, поиск изменений между диалогами, перенос врезок и чистые копии Markdown и Java |
 | [Information Design](skills/information-design/SKILL.md) | Документы, презентации, диаграммы и иллюстрации: смысловая иерархия, визуальная семантика и доступность |
 | [Agents Home](skills/agents-home/SKILL.md) | Выбор каталогов результатов, управляемое хранение артефактов и постоянных данных |
 
@@ -15,8 +15,10 @@
 скиллов своего агента. Скиллы устанавливаются независимо; обязательных
 зависимостей между ними нет. Инструкции и примеры написаны на русском языке.
 
-Information Context: Python 3.10+ для локальных команд; зависимости устанавливаются
-в среду скилла из `skills/information-context/requirements.txt`.
+Для Information Context нужны Python 3.10+ и установка зависимостей в среду скилла
+из [requirements.txt](skills/information-context/requirements.txt). Для Java
+дополнительно установите [requirements-java.txt](skills/information-context/requirements-java.txt).
+Git требуется только для проверки истории и индекса.
 Obsidian необязателен. Information Design не содержит собственного рендерера:
 для создания и экспорта документов используются доступные агенту инструменты.
 

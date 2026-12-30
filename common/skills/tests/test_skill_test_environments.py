@@ -34,6 +34,16 @@ class SkillTestEnvironmentsTest(unittest.TestCase):
         (self.skill / 'test-requirements.txt').write_text('fixture>=2\n')
         self.assertNotEqual(first, test_environments.environment_path(self.root, self.cache, 'example'))
 
+    def test_environment_tracks_local_optional_requirements_includes(self):
+        suite = self.skill / 'test-requirements.txt'
+        suite.write_text('-r requirements-java.txt\n')
+        java = self.skill / 'requirements-java.txt'
+        java.write_text('fixture>=1\n')
+        key = test_environments.environment_path(self.root, self.cache, 'example')
+        java.write_text('fixture>=2\n')
+        self.assertNotEqual(key, test_environments.environment_path(self.root, self.cache, 'example'))
+        self.assertEqual(test_environments.requirements(self.root, 'example'), [suite])
+
     def test_prepared_empty_environment_is_separate_python(self):
         python = test_environments.prepare(self.root, self.cache, 'example')
         self.assertTrue(python.is_file())
