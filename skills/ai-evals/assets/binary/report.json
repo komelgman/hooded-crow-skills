@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "export": {
+      "decision": "met",
+      "evaluator": "readback-v1",
+      "items": {
+        "one": "batch.json#one",
+        "two": "batch.json#two"
+      }
+    }
+  },
+  "plan_sha256": "13be145c241b66bd2917de02aeeb061116d962d95a766e4cbc2833babe03e0e9"
+}

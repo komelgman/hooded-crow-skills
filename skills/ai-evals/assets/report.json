@@ -1,0 +1,42 @@
+{
+  "plan_sha256": "39d0515a1bf29970aaf8cd3d19aa07a52110ad5b56116f165e75fcd81502441d",
+  "checks": {
+    "sources": {
+      "evaluator": "ids-v1",
+      "decision": "met",
+      "items": {
+        "base/q1": "sources.jsonl#base/q1",
+        "new/q1": "sources.jsonl#new/q1",
+        "base/q2": "sources.jsonl#base/q2",
+        "new/q2": "sources.jsonl#new/q2"
+      }
+    },
+    "meaning_a": {
+      "evaluator": "judge-a@rubric1",
+      "decision": "met",
+      "calibration": {
+        "decision": "met",
+        "ref": "controls/meaning_a.json"
+      },
+      "items": {
+        "base/q1": "meaning_a.jsonl#base/q1",
+        "new/q1": "meaning_a.jsonl#new/q1",
+        "base/q2": "meaning_a.jsonl#base/q2",
+        "new/q2": "meaning_a.jsonl#new/q2"
+      }
+    },
+    "meaning_b": {
+      "evaluator": "judge-b@rubric1",
+      "decision": "met",
+      "calibration": {
+        "decision": "met",
+        "ref": "controls/meaning_b.json"
+      },
+      "items": {
+        "base/q1": "meaning_b.jsonl#base/q1",
+        "new/q1": "meaning_b.jsonl#new/q1",
+        "base/q2": "meaning_b.jsonl#base/q2"
+      }
+    }
+  }
+}

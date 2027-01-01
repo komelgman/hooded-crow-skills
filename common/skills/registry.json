@@ -1,6 +1,23 @@
 {
   "schema_version": 1,
   "skills": {
+    "ai-evals": {
+      "tests": "tests",
+      "platforms": [
+        "linux",
+        "darwin",
+        "win32"
+      ],
+      "commands": [
+        {
+          "path": "scripts/check_plan.py",
+          "describe": "shared",
+          "error_guard": null
+        }
+      ],
+      "internal_entrypoints": [],
+      "optional_skips": []
+    },
     "information-context": {
       "tests": "tests",
       "platforms": [

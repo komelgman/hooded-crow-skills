@@ -1,0 +1,17 @@
+{
+  "plan_sha256": "13be145c241b66bd2917de02aeeb061116d962d95a766e4cbc2833babe03e0e9",
+  "records": {
+    "one": {
+      "check": "export",
+      "evaluator": "readback-v1",
+      "unit": "one",
+      "verdict": "met"
+    },
+    "two": {
+      "check": "export",
+      "evaluator": "readback-v1",
+      "unit": "two",
+      "verdict": "missed"
+    }
+  }
+}
