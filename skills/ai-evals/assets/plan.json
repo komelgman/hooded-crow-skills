@@ -1,0 +1,33 @@
+{
+  "protocol": "archive-pair-v2",
+  "panels": {
+    "paired": [
+      "base/q1",
+      "new/q1",
+      "base/q2",
+      "new/q2"
+    ]
+  },
+  "checks": {
+    "sources": {
+      "kind": "code",
+      "evaluator": "ids-v1",
+      "requirement": "Совпадение ID в итоговом выборе ≥1/2 в каждом варианте.",
+      "panel": "paired"
+    },
+    "meaning_a": {
+      "kind": "model",
+      "evaluator": "judge-a@rubric1",
+      "requirement": "Независимо оценить оба варианта после контроля ≥9/10. Верны 2/2 в каждом.",
+      "distinct_group": "meaning",
+      "panel": "paired"
+    },
+    "meaning_b": {
+      "kind": "model",
+      "evaluator": "judge-b@rubric1",
+      "requirement": "Независимо оценить оба варианта после контроля ≥9/10. Верны 2/2 в каждом.",
+      "distinct_group": "meaning",
+      "panel": "paired"
+    }
+  }
+}

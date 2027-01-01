@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "export": {
+      "evaluator": "readback-v1",
+      "kind": "code",
+      "panel": "files",
+      "requirement": "Оба экспорта открываются, необходимо 2/2.",
+      "threshold": {
+        "min_met": 2,
+        "n": 2
+      }
+    }
+  },
+  "panels": {
+    "files": [
+      "one",
+      "two"
+    ]
+  },
+  "protocol": "export-v1"
+}
